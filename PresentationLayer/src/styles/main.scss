@@ -1,0 +1,26 @@
+:root {
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  color: #1d2925;
+  background: #f3f5f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.application-content {
+  min-height: calc(100vh - 64px);
+  padding: 24px;
+}
+
+.placeholder-page {
+  max-width: 960px;
+}
