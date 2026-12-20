@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSelector } from 'react-redux'
 import {
   AppBar,
   Box,
@@ -16,8 +17,18 @@ import {
 import MenuIcon from '@mui/icons-material/Menu'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import LogoutIcon from '@mui/icons-material/Logout'
+import LockResetIcon from '@mui/icons-material/LockReset'
 import { NavigateNext as NavigateNextIcon } from '@mui/icons-material'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { CompaniesPage } from '../modules/identity/CompaniesPage.jsx'
+import { UsersPage } from '../modules/identity/UsersPage.jsx'
+import { MembershipsPage } from '../modules/identity/MembershipsPage.jsx'
+import { CatalogPage } from '../modules/catalog/CatalogPage.jsx'
+import { OperationsPage } from '../modules/operations/OperationsPage.jsx'
+import { DashboardPage } from '../modules/dashboard/DashboardPage.jsx'
+import { useLogoutMutation } from '../modules/auth/authApi.js'
+import { ChangePasswordDialog } from '../modules/auth/ChangePasswordDialog.jsx'
 
 const drawerWidth = 256
 
@@ -25,7 +36,7 @@ const navigation = [
   {
     label: 'Overview',
     items: [
-      ['Dashboard', '/overview/dashboard'],
+      ['Dashboard', '/dashboard'],
       ['Reports', '/overview/reports'],
     ],
   },
@@ -33,6 +44,8 @@ const navigation = [
     label: 'Operations',
     items: [
       ['Inventory', '/operations/inventory'],
+      ['Warehouses', '/operations/warehouses'],
+      ['Catalog', '/operations/catalog'],
       ['Purchasing', '/operations/purchasing'],
       ['Sales', '/operations/sales'],
     ],
@@ -43,6 +56,9 @@ const navigation = [
       ['Catalog', '/management/catalog'],
       ['Resources', '/management/resources'],
       ['Administration', '/management/administration'],
+      ['Companies', '/management/companies'],
+      ['Users', '/management/users'],
+      ['Memberships', '/management/memberships'],
     ],
   },
 ]
@@ -67,6 +83,9 @@ export function ApplicationLayout() {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const [sidebarOpen, setSidebarOpen] = useState(isDesktop)
   const [openGroups, setOpenGroups] = useState({ Overview: true })
+  const [logout] = useLogoutMutation()
+  const authenticatedUser = useSelector((state) => state.auth.user)
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
 
   const toggleGroup = (label) => {
     setOpenGroups((current) => ({
@@ -90,9 +109,26 @@ export function ApplicationLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" component="div">
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
             Warehouse Management
           </Typography>
+          <IconButton
+            color="inherit"
+            aria-label="Change password"
+            onClick={() => setPasswordDialogOpen(true)}
+          >
+            <LockResetIcon />
+          </IconButton>
+          <IconButton
+            color="inherit"
+            aria-label="Logout"
+            onClick={async () => {
+              await logout()
+              window.location.reload()
+            }}
+          >
+            <LogoutIcon />
+          </IconButton>
         </Toolbar>
       </AppBar>
 
@@ -141,15 +177,30 @@ export function ApplicationLayout() {
         </List>
       </Drawer>
 
+      <ChangePasswordDialog
+        open={passwordDialogOpen}
+        onClose={() => setPasswordDialogOpen(false)}
+        user={authenticatedUser}
+      />
+
       <Box component="main" sx={{ flexGrow: 1 }}>
         <Toolbar />
         <div className="application-content">
           <Routes>
-            <Route path="/" element={<Navigate to="/overview/dashboard" replace />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/overview/*" element={<PlaceholderPage />} />
             <Route path="/operations/*" element={<PlaceholderPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/operations/catalog" element={<CatalogPage />} />
+            <Route path="/operations/warehouses" element={<OperationsPage />} />
+            <Route path="/operations/inventory" element={<OperationsPage />} />
+            <Route path="/operations/purchasing" element={<OperationsPage />} />
+            <Route path="/operations/sales" element={<OperationsPage />} />
+            <Route path="/management/companies" element={<CompaniesPage />} />
+            <Route path="/management/users" element={<UsersPage />} />
+            <Route path="/management/memberships" element={<MembershipsPage />} />
             <Route path="/management/*" element={<PlaceholderPage />} />
-            <Route path="*" element={<Navigate to="/overview/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </div>
       </Box>

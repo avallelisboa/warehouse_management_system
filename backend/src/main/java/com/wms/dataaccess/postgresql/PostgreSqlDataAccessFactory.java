@@ -14,6 +14,18 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 
 import com.wms.business.transactions.IUnitOfWorkExecutor;
+import com.wms.business.repositories.ICompanyRepository;
+import com.wms.business.repositories.IUserRepository;
+import com.wms.business.repositories.IMembershipRepository;
+import com.wms.business.identity.PasswordHasher;
+import com.wms.business.repositories.ICategoryRepository;
+import com.wms.business.repositories.IUnitOfMeasurementRepository;
+import com.wms.business.repositories.IProductRepository;
+import com.wms.business.repositories.IWarehouseRepository;
+import com.wms.business.repositories.IInventoryRepository;
+import com.wms.business.repositories.IPurchaseRepository;
+import com.wms.business.repositories.ISalesRepository;
+import com.wms.business.repositories.ITradingPartnerRepository;
 import com.wms.dataaccess.DataAccessFactory;
 import com.wms.dataaccess.DatabaseConfiguration;
 
@@ -120,6 +132,47 @@ public final class PostgreSqlDataAccessFactory extends DataAccessFactory {
     public IUnitOfWorkExecutor createUnitOfWorkExecutor() {
         return executor;
     }
+
+    @Override
+    public ICompanyRepository createCompanyRepository() {
+        return new PostgreSqlCompanyRepository();
+    }
+
+    @Override
+    public IUserRepository createUserRepository() {
+        return new PostgreSqlUserRepository();
+    }
+
+    @Override
+    public IMembershipRepository createMembershipRepository() {
+        return new PostgreSqlMembershipRepository();
+    }
+
+    @Override
+    public PasswordHasher createPasswordHasher() {
+        return new BCryptPasswordHasher();
+    }
+
+    @Override
+    public ICategoryRepository createCategoryRepository() {
+        return new PostgreSqlCategoryRepository();
+    }
+
+    @Override
+    public IUnitOfMeasurementRepository createUnitOfMeasurementRepository() {
+        return new PostgreSqlUnitOfMeasurementRepository();
+    }
+
+    @Override
+    public IProductRepository createProductRepository() {
+        return new PostgreSqlProductRepository();
+    }
+
+    @Override public IWarehouseRepository createWarehouseRepository(){return new PostgreSqlOperationsRepository();}
+    @Override public IInventoryRepository createInventoryRepository(){return new PostgreSqlOperationsRepository();}
+    @Override public IPurchaseRepository createPurchaseRepository(){return new PostgreSqlOperationsRepository();}
+    @Override public ISalesRepository createSalesRepository(){return new PostgreSqlOperationsRepository();}
+    @Override public ITradingPartnerRepository createTradingPartnerRepository(){return new PostgreSqlOperationsRepository();}
 
     @Override
     public void shutdown() {

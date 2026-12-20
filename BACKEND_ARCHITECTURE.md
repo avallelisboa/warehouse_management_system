@@ -16,6 +16,8 @@ Runtime flow: PresentationLayer → API → ServiceLayer → BusinessLayer → D
 
 Repository contracts are physically located in lowercase BusinessLayer packages within the single Maven module. Repository contracts and transaction contracts expose no JPA, JDBC or SQL types.
 
+Company relationships are ordinary BusinessLayer domain relationships. They must not introduce tenant identifiers or implicit filtering. Repository contracts may accept an explicit company or authorized operation context only when a business operation legitimately requires company scope. Persistence implementations must not derive hidden tenant context or automatically add company predicates.
+
 A Unit of Work is created and owned by an operation-scoped storage-independent executor. The executor exclusively begins, commits, rolls back and closes transactions. Ordinary business objects receive only the Unit of Work context and repository contracts; they cannot control the transaction lifecycle.
 
 ## Mandatory factory and DI design
@@ -153,11 +155,13 @@ Provider enums and concrete persistence factory implementation are omitted inten
 - Startup failure releases partially initialized resources.
 - Shutdown rejects new transactions and coordinates active operations before closing persistence resources.
 - JPA/SQL exceptions are translated at the DataAccessLayer boundary.
+- Company ownership is determined by domain relationships and repository/business contracts, not by infrastructure tenancy abstractions.
+- Cross-company operations require explicit business operations and authorization checks.
 - Transaction state transitions, rollback, cleanup and exactly-once operation accounting are executor-owned and tested.
 
 ## Pending technical decisions
 
-Resolve API DTO mapping, security, authentication, authorization and deployment details before relevant implementation. Repository creation and update semantics are defined only when corresponding repositories are implemented. The example deliberately does not pretend to solve these issues. Manually constructed objects do not automatically receive Spring transactional proxies; establish an explicit transaction strategy before stock-changing operations. Do not weaken singleton guards or add hidden reset mechanisms without approval.
+Phase 2.1 uses Spring Security cookie sessions, CSRF protection, BCrypt passwords and server-authoritative authorization. Deployment secrets and production session hardening remain pending deployment approval. Repository creation and update semantics are defined only when corresponding repositories are implemented. The example deliberately does not pretend to solve these issues. Manually constructed objects do not automatically receive Spring transactional proxies; establish an explicit transaction strategy before stock-changing operations. Do not weaken singleton guards or add hidden reset mechanisms without approval.
 
 ## Backend operational documentation
 

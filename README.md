@@ -11,6 +11,16 @@ A full-stack inventory and warehouse management application using a Java/Spring 
 - React 19.3.1, Vite 8.4.4 and Vitest 4.1.12.
 - Redux Toolkit 2.16.0, React Router 7.18.8 and MUI 9.6.0.
 
+## Implemented Modules
+
+- Company and identity management.
+- Catalog categories, units, products and barcodes.
+- Warehouses and locations.
+- Inventory balances, movement history, reception, dispatch, adjustment and transfers.
+- Suppliers, customers, purchase orders and sales orders.
+- Dashboard summaries and low-stock/recent-movement views.
+- CSV endpoints for movement and stock reports.
+
 ## Implemented Foundation
 
 - Java 25 backend with Maven Wrapper.
@@ -23,7 +33,51 @@ A full-stack inventory and warehouse management application using a Java/Spring 
 - React 19, Vite, Redux Toolkit, RTK Query, React Router, MUI and Sass shell.
 - Approved three-primary-navigation placeholder layout.
 
-No business entities, database schemas, domain rules or functional workflows are implemented.
+The portfolio application includes company, identity, catalog, warehouse, inventory, purchasing, sales and dashboard workflows. Production deployment hardening remains outside the portfolio scope.
+
+## Multi-Company Application Model
+
+The system supports multiple ordinary `Company` business entities in a single database. This is not a multi-tenant architecture.
+
+- Companies own warehouses and company-operational resources through explicit relationships.
+- Products, variants, categories and units of measurement are initially shared catalog masters.
+- Stock and operational company scope derive from warehouse and operation relationships instead of implicit tenant filtering.
+- Cross-company operations require explicit business logic and authorization.
+- No tenant identifier, tenant context, tenant resolution, tenant-specific schema or dynamic routing is used or planned.
+- CompanyId is used only for legitimate ownership relationships when an approved domain model requires it.
+
+## Authentication and Initial Administrator
+
+Phase 2.1 uses Spring Security server-side sessions:
+
+- Session cookie: HttpOnly, Lax SameSite and configurable Secure attribute.
+- CSRF protection for state-changing requests.
+- BCrypt password hashes with a work factor of 12.
+- Session fixation protection and one active session per user.
+- Backend authorization is authoritative; frontend permission checks are presentation-only.
+
+Provision the first administrator with environment variables. Do not commit credentials:
+
+```text
+INITIAL_ADMIN_USERNAME=<required>
+INITIAL_ADMIN_EMAIL=<required>
+INITIAL_ADMIN_PASSWORD=<required-12-character-minimum>
+SESSION_COOKIE_SECURE=true
+```
+
+Provisioning runs only when the application has no users. The initial administrator must change the password after first login.
+
+## Demo Data
+
+Docker migrations seed two companies, three categories, units of measurement, four products, one warehouse, one location, stock balances, one supplier and one customer.
+
+The initial administrator is not committed to the repository. Supply environment variables when starting:
+
+```text
+INITIAL_ADMIN_USERNAME=demo_admin
+INITIAL_ADMIN_EMAIL=demo@example.com
+INITIAL_ADMIN_PASSWORD=<at-least-12-characters>
+```
 
 ## Prerequisites
 
@@ -158,11 +212,31 @@ docker compose config
 
 Deployment configuration is pending. No production target or deployment procedure is approved.
 
+## Phase 2 Plan
+
+1. **Phase 2.1: Company and identity management** - authorized.
+2. **Phase 2.2: Catalog reference data** - deferred.
+3. **Phase 2.3: Product management** - deferred.
+4. **Phase 2.4: Integration, verification and acceptance** - deferred.
+
+Warehouse management, inventory, purchasing, sales, product variants and operational reporting remain outside this plan.
+
+## Implemented Functional Scope
+
+- Company and user management with memberships and session security.
+- Shared category, unit and product catalog, SKUs and barcodes.
+- Company warehouses and storage locations.
+- Stock balances, movements, reception, dispatch, adjustments and transfers.
+- Suppliers, customers, purchase orders and sales orders.
+- Dashboard summaries and low-stock/movement views.
+
+Warehouse, purchasing and sales frontend screens are available as operational management surfaces. Advanced variants, unit conversions and complex approval workflows are intentionally excluded.
+
 ## Known Limitations
 
-- No functional domain vertical slice exists.
+- Advanced product variants, unit conversions and complex approval workflows are intentionally excluded.
 - Placeholder frontend routes do not call the backend.
 - Repository and optimistic concurrency contracts are pending their corresponding approved repositories.
 - PostgreSQL startup, Flyway initialization and actuator health were verified during local Phase 1 testing.
-- Authentication, authorization and API contracts remain pending.
+- Authentication, authorization and API contracts are implemented for Phase 2.1; production deployment hardening remains pending.
 - The initial Vitest 4.1.0 dependency audit reported 2 moderate findings. Vitest was updated to 4.1.12; the current npm audit reports zero vulnerabilities.

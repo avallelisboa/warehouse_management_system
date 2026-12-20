@@ -16,8 +16,9 @@ Use Material UI for standard controls and accessibility foundations, Sass for ap
 
 ## Approved visual direction and navigation
 
-Professional ERP-style interface, collapsible sidebar, persistent header, breadcrumbs, main content area, consistent feedback. Separate authentication layout. Header contains account, notifications and company/warehouse selection where applicable.
+Professional ERP-style interface, collapsible sidebar, persistent header, breadcrumbs, main content area, consistent feedback. Separate authentication layout. Header contains account, notifications and company/warehouse selection where appropriate. Company and warehouse selection are ordinary shared client state; they must not implement tenant context, tenant resolution or implicit server-side tenancy.
 
+The frontend must support explicit company-owned resource views and authorized cross-company operations without hiding or automatically filtering server data by a tenant mechanism.
 **Ideally three primary navigation options; never more than five.** Group related options into meaningful subcategories; apply the same principle to secondary navigation. Prefer no more than three navigation levels. Highlight active page and ancestors, collapse groups, filter by permissions, and keep account/logout/notifications separate. Do not create a primary navigation entry for every new feature. Actions such as create, edit, delete, import, export, receive or dispatch belong in relevant page contexts rather than sidebar entries.
 
 Approved hierarchy:
@@ -76,9 +77,19 @@ Follow AGENTS.md engineering principles. Test real React components, hooks and s
 
 Phase 1 includes the React application shell, approved routing, Redux Toolkit, RTK Query, MUI theme infrastructure and the three-primary-navigation hierarchy. Navigation destinations may use clearly identified placeholders until approved domain functionality exists.
 
+## Phase 2.1 application-model planning
+
+Phase 2.1 adds authenticated company, user and membership management. Management navigation remains within the existing Administration group. The interface must expose only authorized actions and must treat backend authorization as authoritative.
+
+The authentication strategy will use secure server-side sessions with CSRF protection. Frontend permissions are presentation-only and must be backed by server authorization.
+
+Shared catalog data, company-owned resources and cross-company operations must be organized as ordinary functional modules. The frontend must not create tenant-specific state, routes or API abstractions.
+
+Catalog placeholders initially represent shared products, categories and units of measurement. Company, warehouse, supplier, customer and operational screens are introduced as approved vertical slices.
+
 ## Pending decisions
 
-Light/dark theme support, supported languages and i18n library, desktop/tablet/mobile scope, information density, responsive breakpoints, exact design tokens, authentication/session strategy, accessibility acceptance criteria, preference persistence, detailed screen requirements and API contracts remain unconfirmed. Accessibility, keyboard navigation, responsive behavior, consistent errors and confirmations are proposed quality expectations; confirm detailed targets before implementation. Do not infer approval of previous form defaults.
+Light/dark theme support, supported languages and i18n library, desktop/tablet/mobile scope, information density, responsive breakpoints, exact design tokens, accessibility acceptance criteria, preference persistence, detailed screen requirements and API contracts remain unconfirmed. Authentication uses the approved server-session strategy. Accessibility, keyboard navigation, responsive behavior, consistent errors and confirmations are proposed quality expectations; confirm detailed targets before implementation. Do not infer approval of previous form defaults.
 
 ## Frontend operational documentation
 

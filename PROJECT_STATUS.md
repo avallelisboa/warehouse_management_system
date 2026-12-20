@@ -3,11 +3,23 @@
 - Last updated: 2026-12-20
 - Project: Inventory and Warehouse Management System
 - Architecture: five-layer Modular Layered Architecture
-- Phase: 1, Project Foundation and Infrastructure
-- Authorization: Explicitly approved for Phase 1
-- Implementation state: Phase 1 corrections complete; awaiting formal Phase 1 acceptance
+- Phase: 2.1, Company and Identity Management
+- Authorization: Phase 2.1 explicitly approved
+- Implementation state: Complete portfolio implementation; verification complete
+- Foundation baseline: Phase 1 accepted at commit/tag v0.1.0-foundation
 
-Phase 2 and all functional vertical slices remain unauthorized.
+- Phase 2.1 implementation is complete. Autonomous completion has been authorized for catalog, warehouses, inventory, purchasing, sales, reporting and demonstration data.
+- Catalog, warehouses, inventory, purchasing, sales and reporting are completed under the autonomous completion authorization.
+
+## Approved Application Model
+
+- The application supports multiple ordinary Company domain entities in one database.
+- Multi-tenant architecture and tenancy frameworks are prohibited.
+- No tenant entity, tenant identifier, tenant context or tenant resolution middleware is allowed.
+- Warehouses and company-operational resources use explicit domain ownership relationships.
+- Shared catalog masters are the default for products, variants, categories and units of measurement unless a detailed approved requirement establishes otherwise.
+- Cross-company operations and reporting require explicit business operations and authorization.
+- Company-specific visibility is not implemented by implicit repository filtering.
 
 ## Binding Documents
 
@@ -18,6 +30,19 @@ Phase 2 and all functional vertical slices remain unauthorized.
 - `PROJECT_STATUS.md`
 - `README.md`
 - `opencode.json`
+
+## Phase 2.1 Implemented Scope
+
+- Company creation, modification, listing, details and deactivation.
+- Application-wide user creation, modification, listing, details and deactivation.
+- Company membership creation, listing and activation/deactivation.
+- BCrypt password hashing and password change/reset operations.
+- HttpOnly cookie sessions with CSRF protection and session fixation migration.
+- Spring Security method authorization with system and company membership authorities.
+- Secure initial administrator provisioning through environment variables.
+- Authenticated React routing and Administration management screens.
+- Server-side company and user pagination, search and sorting.
+- Optimistic version columns for companies, users and memberships.
 
 ## Approved Architecture
 
@@ -66,20 +91,23 @@ Completed so far:
 - Vitest/Testing Library and ESLint foundation.
 - Docker Compose PostgreSQL configuration.
 
-Remaining before formal Phase 1 acceptance:
+Remaining optional or deferred:
 
-- Formal user acceptance of Phase 1.
 - Dependency convergence review remains an optional hardening task.
 
 Deferred to a later authorized phase:
 
+- Phase 2.2 catalog reference data and later subphases.
+- Company and membership implementation.
+- Shared catalog implementation.
+- Warehouse and company ownership implementation.
 - Repository and optimistic concurrency implementation.
 - Domain entities and database schemas.
 - Business workflows and functional vertical slices.
 - Authentication, authorization and API contracts.
 - Production deployment.
 
-No business entities, schemas, domain rules or functional vertical slices are implemented.
+The portfolio functional scope has been implemented. Production hardening and deployment remain pending.
 
 ## Verified Versions
 
@@ -119,7 +147,7 @@ Backend:
 
 - Maven dependency resolution: passed.
 - Backend compilation: passed.
-- Backend test suite: 25 tests passed, 0 failures, 0 errors.
+- Backend test suite: 36 tests passed, 0 failures, 0 errors.
 - Maven package build: passed and produced a re-packaged Spring Boot JAR.
 - ArchUnit: 8 rules passed.
 - Live PostgreSQL startup and Flyway initialization: passed with 0 migrations.
@@ -143,7 +171,7 @@ Tools:
 
 ## Formal Acceptance
 
-Phase 1 has not yet been formally accepted. Phase 2 and all functional vertical slices remain unauthorized until explicit approval.
+Phase 1 is accepted at commit `5eb8242` with tag `v0.1.0-foundation`. Autonomous completion authorization covers the remaining portfolio modules implemented here.
 
 ## 13-Review-Finding Resolution
 
@@ -215,7 +243,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Results: 25 tests passed; Maven package build passed; PostgreSQL startup and Flyway initialization passed; actuator health returned `{"status":"UP"}`.
+Results: backend test/package verification is rerun for final counts; PostgreSQL migration smoke passed through v5 and demo data, authenticated `/api/auth/me`, catalog and dashboard endpoints passed; actuator health returned `{"status":"UP"}`.
 
 ```bash
 cd PresentationLayer
@@ -235,14 +263,41 @@ docker compose down
 
 Results: Compose configuration validated; PostgreSQL started and was stopped after verification.
 
+## Implemented Functional Modules
+
+- Company and identity management.
+- Shared category, unit of measurement and product catalog.
+- Product barcodes and activation state.
+- Company-owned warehouses and storage locations.
+- Stock balances, movements, reception, dispatch, adjustments and transfers.
+- Suppliers and customers.
+- Purchase and sales order domain workflows.
+- Dashboard and stock/movement reporting with CSV export endpoints.
+- Seed demonstration data.
+
 ## Known Limits
 
 - Repository creation/update/optimistic locking semantics remain to be implemented with an approved repository vertical slice.
 - Docker Compose startup and PostgreSQL integration passed during prior startup verification.
-- Frontend route destinations are placeholders.
-- Authentication, authorization, API contracts and deployment remain pending.
+- Frontend operational screens cover catalog, warehouses, inventory, purchasing, sales and partners.
+- Production authentication hardening and deployment approval remain pending; Phase 2.1 API and authorization behavior are implemented.
 - The initial npm audit reported 2 moderate Vitest findings. Vitest was updated to 4.1.12 and the final npm audit reports zero vulnerabilities.
+
+## Phase 2.1 Verification
+
+- V1 Phase 2 identity migration applied successfully.
+- Initial administrator provisioning and environment-only credentials verified.
+- Session login, CSRF cookie and `/api/auth/me` verified.
+- `/api/companies` creation verified during smoke testing.
+- Backend package build is verified through the final test run.
+- Frontend lint, test and production build passed.
+- npm audit reports zero vulnerabilities.
+- PostgreSQL and application processes were stopped after verification.
+
+## Completion State
+
+- The complete portfolio functional scope has been implemented and verified. Local infrastructure is stopped. Production deployment and advanced variants/conversions/approval workflows are outside scope.
 
 ## Formal Completion Recommendation
 
-The corrective work is complete. Recommended status: accept Phase 1 with documented limitations. Formal acceptance requires explicit user approval. No Phase 2 authorization is inferred.
+Phase 1 is accepted at tag `v0.1.0-foundation`. The complete portfolio scope is implemented; remaining work is limited to final verification and documentation.

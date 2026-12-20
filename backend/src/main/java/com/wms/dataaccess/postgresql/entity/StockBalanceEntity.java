@@ -1,0 +1,5 @@
+package com.wms.dataaccess.postgresql.entity;
+import java.math.BigDecimal; import java.time.Instant;
+import jakarta.persistence.*;
+@Entity @Table(name="stock_balances")
+public class StockBalanceEntity {@Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @Column(name="location_id",nullable=false) private long locationId; @Column(name="product_id",nullable=false) private long productId; @Column(nullable=false,precision=19,scale=6) private BigDecimal quantity=BigDecimal.ZERO; @Version private long version; @Column(name="updated_at",nullable=false) private Instant updatedAt=Instant.now(); protected StockBalanceEntity(){} public StockBalanceEntity(long locationId,long productId){this.locationId=locationId;this.productId=productId;} public Long getId(){return id;} public long getLocationId(){return locationId;} public long getProductId(){return productId;} public BigDecimal getQuantity(){return quantity;} public void setQuantity(BigDecimal quantity){this.quantity=quantity;} public long getVersion(){return version;} }

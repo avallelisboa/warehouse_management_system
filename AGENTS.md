@@ -1,6 +1,12 @@
 # Agent instructions
 
-Read PROJECT_CONTEXT.md, BACKEND_ARCHITECTURE.md and FRONTEND_REQUIREMENTS.md before planning or modifying code. These documents define the approved Modular Layered Architecture and project scope. Do not introduce microservices, additional architectural layers, TypeScript, or framework-driven implementation selection. Pending decisions are not authorization to invent requirements. Ask before significant architectural or functional decisions; explain conflicts rather than silently overriding approved rules.
+Read PROJECT_CONTEXT.md, BACKEND_ARCHITECTURE.md and FRONTEND_REQUIREMENTS.md before planning or modifying code.
+
+The application supports multiple ordinary Company domain entities in one database. It must not introduce multi-tenancy, tenant identifiers, tenant resolution, tenant contexts, tenant-specific schemas or implicit tenant repository filtering. Company ownership and access must be expressed through domain relationships and business/authorization rules. These documents define the approved Modular Layered Architecture and project scope. Do not introduce microservices, additional architectural layers, TypeScript, or framework-driven implementation selection. Pending decisions are not authorization to invent requirements. Ask before significant architectural or functional decisions; explain conflicts rather than silently overriding approved rules.
+
+## Autonomous implementation authorization
+
+The project owner has authorized autonomous completion of remaining functional phases after Phase 2.1, subject to the approved architecture and scope limitations. Do not stop between routine modules, request approval for routine decisions or implement excluded speculative functionality. Stop only for an essential external blocker or a change to an explicitly approved architectural requirement.
 
 ## Mandatory engineering discipline
 

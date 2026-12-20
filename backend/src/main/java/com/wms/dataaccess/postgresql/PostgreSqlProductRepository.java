@@ -1,0 +1,31 @@
+package com.wms.dataaccess.postgresql;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
+import com.wms.business.catalog.CatalogPageRequest;
+import com.wms.business.catalog.CatalogPageResult;
+import com.wms.business.catalog.Product;
+import com.wms.business.catalog.ProductBarcode;
+import com.wms.business.errors.ConcurrencyException;
+import com.wms.business.errors.ConflictException;
+import com.wms.business.errors.NotFoundException;
+import com.wms.business.repositories.IProductRepository;
+import com.wms.business.transactions.IUnitOfWork;
+import com.wms.dataaccess.postgresql.entity.ProductBarcodeEntity;
+import com.wms.dataaccess.postgresql.entity.ProductEntity;
+
+public final class PostgreSqlProductRepository implements IProductRepository {
+    private static final Set<String> SORT_FIELDS=Set.of("sku","name","active","createdAt","updatedAt");
+    @Override public Optional<Product> findById(IUnitOfWork unitOfWork,long id){ProductEntity entity=entityManager(unitOfWork).find(ProductEntity.class,id);return Optional.ofNullable(entity).map(this::map);}
+    @Override public Optional<Product> findBySku(IUnitOfWork unitOfWork,String sku){List<ProductEntity> entities=entityManager(unitOfWork).createQuery("select p from ProductEntity p where p.sku=:sku",ProductEntity.class).setParameter("sku",sku).setMaxResults(1).getResultList();return entities.stream().findFirst().map(this::map);}
+    @Override public CatalogPageResult<Product> search(IUnitOfWork unitOfWork,CatalogPageRequest request){EntityManager em=entityManager(unitOfWork);String sort=SORT_FIELDS.contains(request.sortBy())?request.sortBy():"name";String direction="desc".equalsIgnoreCase(request.sortDirection())?"desc":"asc";String search=request.search()==null?"":request.search().trim().toLowerCase();StringBuilder where=new StringBuilder();boolean first=true;if(!search.isBlank()){where.append(" where (lower(p.sku) like :search or lower(p.name) like :search)");first=false;}if(request.categoryId()!=null){where.append(first?" where ":" and ").append("p.categoryId=:categoryId");first=false;}if(request.active()!=null){where.append(first?" where ":" and ").append("p.active=:active");}var query=em.createQuery("select p from ProductEntity p"+where+" order by p."+sort+" "+direction,ProductEntity.class);if(!search.isBlank())query.setParameter("search","%"+search+"%");if(request.categoryId()!=null)query.setParameter("categoryId",request.categoryId());if(request.active()!=null)query.setParameter("active",request.active());List<ProductEntity> entities=query.setFirstResult(request.page()*request.size()).setMaxResults(request.size()).getResultList();var count=em.createQuery("select count(p) from ProductEntity p"+where,Long.class);if(!search.isBlank())count.setParameter("search","%"+search+"%");if(request.categoryId()!=null)count.setParameter("categoryId",request.categoryId());if(request.active()!=null)count.setParameter("active",request.active());long total=count.getSingleResult();return new CatalogPageResult<>(entities.stream().map(this::map).toList(),total,request.page(),request.size());}
+    @Override public Product save(IUnitOfWork unitOfWork,Product product){EntityManager em=entityManager(unitOfWork);ProductEntity entity;if(product.id()==null){entity=new ProductEntity(product.categoryId(),product.unitId(),product.sku(),product.name(),product.description(),product.lowStockThreshold(),product.createdBy());em.persist(entity);}else{entity=em.find(ProductEntity.class,product.id());if(entity==null)throw new NotFoundException("Product not found");if(entity.getVersion()!=product.version())throw new ConcurrencyException("Product changed concurrently");entity.setCategoryId(product.categoryId());entity.setUnitId(product.unitId());entity.setSku(product.sku());entity.setName(product.name());entity.setDescription(product.description());entity.setActive(product.active());entity.setLowStockThreshold(product.lowStockThreshold());entity.setUpdatedBy(product.updatedBy());}try{em.flush();}catch(OptimisticLockException exception){throw new ConcurrencyException("Product changed concurrently");}catch(jakarta.persistence.PersistenceException exception){if(exception.getMessage()!=null&&exception.getMessage().toLowerCase().contains("barcode"))throw new ConflictException("Product barcode already exists");throw exception;}return map(entity);}
+    @Override public List<ProductBarcode> findBarcodes(IUnitOfWork unitOfWork,long productId){return entityManager(unitOfWork).createQuery("select b from ProductBarcodeEntity b where b.productId=:productId order by b.primary desc,b.id",ProductBarcodeEntity.class).setParameter("productId",productId).getResultList().stream().map(this::map).toList();}
+    @Override public ProductBarcode saveBarcode(IUnitOfWork unitOfWork,ProductBarcode barcode){EntityManager em=entityManager(unitOfWork);List<ProductBarcodeEntity> existing=em.createQuery("select b from ProductBarcodeEntity b where b.barcode=:barcode",ProductBarcodeEntity.class).setParameter("barcode",barcode.barcode()).setMaxResults(1).getResultList();if(!existing.isEmpty())throw new ConflictException("Barcode already exists");ProductBarcodeEntity entity=new ProductBarcodeEntity(barcode.productId(),barcode.barcode(),barcode.primary());em.persist(entity);try{em.flush();}catch(OptimisticLockException exception){throw new ConcurrencyException("Barcode changed concurrently");}return map(entity);}
+    private EntityManager entityManager(IUnitOfWork unitOfWork){if(!(unitOfWork instanceof PostgreSqlUnitOfWork uow))throw new IllegalArgumentException("Catalog repository requires PostgreSQL Unit of Work");return uow.entityManager();}
+    private Product map(ProductEntity entity){return new Product(entity.getId(),entity.getCategoryId(),entity.getUnitId(),entity.getSku(),entity.getName(),entity.getDescription(),entity.isActive(),entity.getLowStockThreshold(),entity.getVersion(),entity.getCreatedAt(),entity.getUpdatedAt(),entity.getCreatedBy(),entity.getUpdatedBy());}
+    private ProductBarcode map(ProductBarcodeEntity entity){return new ProductBarcode(entity.getId(),entity.getProductId(),entity.getBarcode(),entity.isPrimary(),entity.getVersion());}
+}

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '@mui/material/styles'
 import { describe, expect, it } from 'vitest'
 
-import App from '../App.jsx'
+import { ApplicationLayout } from '../layouts/ApplicationLayout.jsx'
 import { store } from '../app/store.js'
 import { theme } from '../theme/theme.js'
 
@@ -14,7 +14,7 @@ describe('application shell', () => {
       <Provider store={store}>
         <ThemeProvider theme={theme}>
           <MemoryRouter>
-            <App />
+            <ApplicationLayout />
           </MemoryRouter>
         </ThemeProvider>
       </Provider>,

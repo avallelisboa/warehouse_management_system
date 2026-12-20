@@ -1,0 +1,25 @@
+import { baseApi } from '../../shared/api/baseApi.js'
+export const operationsApi=baseApi.injectEndpoints({endpoints:(build)=>({
+ getWarehouses:build.query({query:(companyId)=>({url:'/warehouses',params:{companyId}}),providesTags:['Warehouses']}),
+ createWarehouse:build.mutation({query:(body)=>({url:'/warehouses',method:'POST',body}),invalidatesTags:['Warehouses']}),
+ getLocations:build.query({query:(warehouseId)=>({url:`/warehouses/${warehouseId}/locations`}),providesTags:['Warehouses']}),
+ createLocation:build.mutation({query:({warehouseId,...body})=>({url:`/warehouses/${warehouseId}/locations`,method:'POST',body}),invalidatesTags:['Warehouses']}),
+ getBalances:build.query({query:(locationId)=>({url:'/inventory/balances',params:{locationId}}),providesTags:['Inventory']}),
+ receiveStock:build.mutation({query:(body)=>({url:'/inventory/receive',method:'POST',body}),invalidatesTags:['Inventory']}),
+ dispatchStock:build.mutation({query:(body)=>({url:'/inventory/dispatch',method:'POST',body}),invalidatesTags:['Inventory']}),
+ adjustStock:build.mutation({query:(body)=>({url:'/inventory/adjust',method:'POST',body}),invalidatesTags:['Inventory']}),
+ transferStock:build.mutation({query:(body)=>({url:'/inventory/transfer',method:'POST',body}),invalidatesTags:['Inventory']}),
+ getMovements:build.query({query:(limit=50)=>({url:'/inventory/movements',params:{limit}}),providesTags:['Inventory']}),
+ getSuppliers:build.query({query:(companyId)=>({url:'/suppliers',params:{companyId}}),providesTags:['Partners']}),
+ createSupplier:build.mutation({query:(body)=>({url:'/suppliers',method:'POST',body}),invalidatesTags:['Partners']}),
+ getCustomers:build.query({query:(companyId)=>({url:'/customers',params:{companyId}}),providesTags:['Partners']}),
+ createCustomer:build.mutation({query:(body)=>({url:'/customers',method:'POST',body}),invalidatesTags:['Partners']}),
+ getPurchases:build.query({query:(companyId)=>({url:'/purchases',params:{companyId}}),providesTags:['Purchases']}),
+ createPurchase:build.mutation({query:(body)=>({url:'/purchases',method:'POST',body}),invalidatesTags:['Purchases']}),
+ receivePurchase:build.mutation({query:({id,...body})=>({url:`/purchases/${id}/receive`,method:'POST',body}),invalidatesTags:['Purchases','Inventory']}),
+ getSales:build.query({query:(companyId)=>({url:'/sales',params:{companyId}}),providesTags:['Sales']}),
+ createSales:build.mutation({query:(body)=>({url:'/sales',method:'POST',body}),invalidatesTags:['Sales']}),
+ dispatchSales:build.mutation({query:({id,...body})=>({url:`/sales/${id}/dispatch`,method:'POST',body}),invalidatesTags:['Sales','Inventory']}),
+ getDashboard:build.query({query:()=>'/dashboard',providesTags:['Inventory','Partners','Purchases','Sales','Warehouses']}),
+})})
+export const {useGetWarehousesQuery,useCreateWarehouseMutation,useGetLocationsQuery,useCreateLocationMutation,useGetBalancesQuery,useReceiveStockMutation,useDispatchStockMutation,useAdjustStockMutation,useTransferStockMutation,useGetMovementsQuery,useGetSuppliersQuery,useCreateSupplierMutation,useGetCustomersQuery,useCreateCustomerMutation,useGetPurchasesQuery,useCreatePurchaseMutation,useReceivePurchaseMutation,useGetSalesQuery,useCreateSalesMutation,useDispatchSalesMutation,useGetDashboardQuery}=operationsApi
