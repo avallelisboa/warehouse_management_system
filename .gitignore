@@ -1,0 +1,10 @@
+# Local configuration; retain safe configuration templates.
+.env
+.env.*
+!.env.example
+
+# Local logs and editor temporary files.
+*.log
+*.swp
+*.swo
+*~

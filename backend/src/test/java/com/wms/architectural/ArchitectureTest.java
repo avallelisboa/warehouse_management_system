@@ -28,7 +28,8 @@ public class ArchitectureTest {
     static final ArchRule api_must_not_depend_on_business_domain_or_dataaccess = noClasses()
         .that().resideInAPackage("com.wms.api..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "com.wms.business.identity..", "com.wms.business.repositories..", "com.wms.dataaccess..")
+            "com.wms.business.identity..", "com.wms.business.catalog..", "com.wms.business.operations..",
+            "com.wms.business.reporting..", "com.wms.business.repositories..", "com.wms.dataaccess..")
         .allowEmptyShould(true)
         .because("API must communicate through ServiceLayer contracts");
 
@@ -60,7 +61,8 @@ public class ArchitectureTest {
     static final ArchRule api_may_access_only_service_and_http_infrastructure = noClasses()
         .that().resideInAPackage("com.wms.api..")
         .should().dependOnClassesThat().resideInAnyPackage(
-            "com.wms.business.identity..", "com.wms.business.repositories..", "com.wms.dataaccess..")
+            "com.wms.business.identity..", "com.wms.business.catalog..", "com.wms.business.operations..",
+            "com.wms.business.reporting..", "com.wms.business.repositories..", "com.wms.dataaccess..")
         .allowEmptyShould(true)
         .because("controllers must use ServiceLayer contracts and approved ServiceFactory access");
 

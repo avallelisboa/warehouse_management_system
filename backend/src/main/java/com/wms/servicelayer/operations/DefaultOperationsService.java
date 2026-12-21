@@ -151,8 +151,18 @@ public final class DefaultOperationsService implements IOperationsService {
             var lines=c.lines().stream().map(l->new SalesDispatchLine(l.lineId(),l.quantity())).toList();
             return mapSales(salesBusiness.dispatch(u,id,c.version(),c.locationId(),lines,actor));});
     }
-    @Override public com.wms.business.reporting.DashboardSummary dashboard(Long company,long actor)throws Exception {
-        return executor.execute(u->{authorization.report(u,actor,company);return inventoryBusiness.dashboard(u,company);});
+    @Override public OperationResponses.DashboardResponse dashboard(Long company,long actor)throws Exception {
+        return executor.execute(u->{
+            authorization.report(u,actor,company);
+            var summary=inventoryBusiness.dashboard(u,company);
+            return new OperationResponses.DashboardResponse(summary.companyCount(),summary.warehouseCount(),
+                summary.productCount(),summary.supplierCount(),summary.customerCount(),summary.purchaseCount(),
+                summary.salesCount(),summary.stockQuantity(),
+                summary.lowStock().stream().map(item->new OperationResponses.LowStockResponse(item.productId(),
+                    item.sku(),item.productName(),item.quantity(),item.threshold())).toList(),
+                summary.recentMovements().stream().map(item->new OperationResponses.RecentMovementResponse(
+                    item.id(),item.productId(),item.type(),item.quantity(),item.createdAt())).toList());
+        });
     }
 
     private OperationResponses.WarehouseResponse mapWarehouse(Warehouse x){return new OperationResponses.WarehouseResponse(x.id(),x.companyId(),x.code(),x.name(),x.address(),x.active(),x.version());}

@@ -4,6 +4,8 @@
 
 JavaScript ES modules (.js and .jsx), React, Vite, Redux Toolkit, RTK Query, React Router, Material UI and Material UI Icons, Sass/SCSS, custom React hooks, React Hook Form, Zod, @hookform/resolvers, Vitest, React Testing Library and ESLint. No TypeScript. Prefer free/community MUI features; paid dependencies require approval. Exact versions remain pending.
 
+Playwright is a development-only browser acceptance tool selected under the delegated verification decisions. Browser tests run the real React UI, REST API and disposable PostgreSQL database without mocking application layers.
+
 ## Responsibilities
 
 React components render UI and handle interactions. Extract reusable UI logic into custom hooks; pure utilities remain ordinary JavaScript functions. Use local React state for local interactions, Redux Toolkit for shared client state (authentication context, permissions, selected company/warehouse, preferences, cross-screen drafts), RTK Query for server state, caching, requests and invalidation. Do not duplicate server data in slices. Organize slices and endpoints by functional module; prefer a shared base API with injected endpoints for the same backend. Keep Redux state serializable and reducers pure. Clear user-specific state and relevant caches on logout or company changes. Avoid persisting sensitive information unnecessarily.

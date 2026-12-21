@@ -50,7 +50,7 @@ class PortfolioHttpTest {
             "--server.port="+port);
         builder.environment().putAll(Map.of("DATABASE_URL",database.getJdbcUrl(),"DATABASE_USERNAME",database.getUsername(),
             "DATABASE_PASSWORD",database.getPassword(),"INITIAL_ADMIN_USERNAME","test_admin",
-            "INITIAL_ADMIN_EMAIL","admin@example.test","INITIAL_ADMIN_PASSWORD",password));
+            "INITIAL_ADMIN_EMAIL","admin@example.test","INITIAL_ADMIN_PASSWORD",password,"SESSION_COOKIE_SECURE","false"));
         Path log=Path.of("target","portfolio-http.log");
         builder.redirectErrorStream(true).redirectOutput(log.toFile());
         application=builder.start();

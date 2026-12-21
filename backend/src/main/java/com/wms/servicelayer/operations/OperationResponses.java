@@ -6,6 +6,11 @@ import java.util.List;
 
 public final class OperationResponses {
     private OperationResponses(){}
+    public record LowStockResponse(long productId,String sku,String productName,BigDecimal quantity,BigDecimal threshold){}
+    public record RecentMovementResponse(long id,long productId,String type,BigDecimal quantity,Instant createdAt){}
+    public record DashboardResponse(long companyCount,long warehouseCount,long productCount,long supplierCount,
+                                    long customerCount,long purchaseCount,long salesCount,BigDecimal stockQuantity,
+                                    List<LowStockResponse> lowStock,List<RecentMovementResponse> recentMovements){}
     public record WarehouseResponse(long id,long companyId,String code,String name,String address,boolean active,long version){}
     public record LocationResponse(long id,long warehouseId,String code,String name,boolean active,long version){}
     public record StockBalanceResponse(long id,long locationId,long productId,BigDecimal quantity,long version){}

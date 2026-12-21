@@ -1,7 +1,6 @@
 package com.wms.servicelayer.operations;
 
 import java.util.List;
-import com.wms.business.reporting.DashboardSummary;
 
 public interface IOperationsService {
     record CompanyOption(long id,String name) {}
@@ -32,5 +31,5 @@ public interface IOperationsService {
     List<OperationResponses.SalesResponse> sales(long companyId,long actor)throws Exception;
     OperationResponses.SalesResponse updateSalesStatus(long id,OperationCommands.SalesStatus command,long actor)throws Exception;
     OperationResponses.SalesResponse dispatchSales(long id,OperationCommands.SalesDispatch command,Long actor)throws Exception;
-    DashboardSummary dashboard(Long companyId,long actor)throws Exception;
+    OperationResponses.DashboardResponse dashboard(Long companyId,long actor)throws Exception;
 }

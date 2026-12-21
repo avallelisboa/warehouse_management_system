@@ -19,7 +19,9 @@ export function LoginPage() {
       <Card sx={{ width: 380, maxWidth: 'calc(100vw - 32px)' }}>
         <CardContent>
           <Typography variant="h5" component="h1" sx={{ mb: 2 }}>Sign in</Typography>
-          {loginState.isError && <Alert severity="error" sx={{ mb: 2 }}>Invalid username or password</Alert>}
+          {loginState.isError && <Alert severity="error" sx={{ mb: 2 }}>
+            {loginState.error?.status === 403 ? 'Session validation failed. Refresh this page and try again.' : 'Invalid username or password'}
+          </Alert>}
           <Box component="form" onSubmit={async (event) => {
             event.preventDefault()
             const result = await login({ username, password })
