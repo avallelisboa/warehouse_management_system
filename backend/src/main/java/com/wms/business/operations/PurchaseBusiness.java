@@ -10,20 +10,20 @@ import com.wms.business.errors.ConcurrencyException;
 import com.wms.business.errors.ConflictException;
 import com.wms.business.errors.NotFoundException;
 import com.wms.business.repositories.IPurchaseRepository;
-import com.wms.business.repositories.IInventoryRepository;
 import com.wms.business.transactions.IUnitOfWork;
 
 public final class PurchaseBusiness {
     private final IPurchaseRepository repository;
-    private final IInventoryRepository inventoryRepository;
+    private final InventoryBusiness inventory;
 
-    public PurchaseBusiness(IPurchaseRepository repository, IInventoryRepository inventoryRepository) {
+    public PurchaseBusiness(IPurchaseRepository repository, InventoryBusiness inventory) {
         this.repository = Objects.requireNonNull(repository);
-        this.inventoryRepository = Objects.requireNonNull(inventoryRepository);
+        this.inventory = Objects.requireNonNull(inventory);
     }
 
     public PurchaseOrder create(IUnitOfWork unit, long companyId, long supplierId,
                                 String orderNumber, List<PurchaseOrderLine> lines) {
+        orderNumber=OperationValues.required(orderNumber,"Order number",64);
         if (lines == null || lines.isEmpty()) {
             throw new IllegalArgumentException("Purchase order requires lines");
         }
@@ -54,8 +54,8 @@ public final class PurchaseBusiness {
         for (PurchaseReceiveLine receipt : receiveLines) {
             PurchaseOrderLine updated = repository.receiveLine(unit, receipt.lineId(), receipt.quantity());
             updatedLines.put(updated.id(), updated);
-            inventoryRepository.adjust(unit, locationId, updated.productId(), receipt.quantity(),
-                "RECEPTION", "PURCHASE", id, "Purchase receipt", actorId);
+            inventory.receive(unit, locationId, updated.productId(), receipt.quantity(),
+                "PURCHASE", id, "Purchase receipt", actorId);
         }
         List<PurchaseOrderLine> lines = order.lines().stream()
             .map(line -> updatedLines.getOrDefault(line.id(), line)).toList();
@@ -95,6 +95,9 @@ public final class PurchaseBusiness {
         }
         if (status == null || !List.of("DRAFT", "CONFIRMED", "CANCELLED").contains(status)) {
             throw new IllegalArgumentException("Invalid purchase status");
+        }
+        if (order.lines().stream().anyMatch(line -> line.receivedQuantity().signum() > 0)) {
+            throw new ConflictException("A partially received order cannot change status manually");
         }
         return saveStatus(unit, order, status, order.lines());
     }

@@ -1,98 +1,51 @@
 import { useState } from 'react'
-import {
-  Button, Dialog, DialogActions, DialogContent, DialogTitle,
-  MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination,
-  TableRow, TextField, Typography,
-} from '@mui/material'
-import { useCreateUserMutation, useDeactivateUserMutation, useGetUsersQuery } from './usersApi.js'
+import { z } from 'zod'
+import { Button, Dialog, DialogContent, DialogTitle, Stack, TablePagination, TextField, Typography } from '@mui/material'
+import { useCreateUserMutation, useUpdateUserMutation, useResetPasswordMutation, useGetUsersQuery } from './usersApi.js'
+import { RecordForm } from '../../shared/components/RecordForm.jsx'
+import { RecordsTable } from '../../shared/components/RecordsTable.jsx'
 
+const passwordField = { name: 'password', label: 'Temporary password', type: 'password', schema: z.string().min(12).max(72) }
 export function UsersPage() {
   const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [open, setOpen] = useState(false)
-  const [form, setForm] = useState({
-    username: '', email: '', displayName: '', password: '', systemRole: 'USER', mustChangePassword: true,
-  })
-  const { data, isLoading } = useGetUsersQuery({ page, size, search, sortBy: 'username', sortDirection: 'asc' })
-  const [createUser] = useCreateUserMutation()
-  const [deactivateUser] = useDeactivateUserMutation()
-
-  const create = async (event) => {
-    event.preventDefault()
-    await createUser(form)
-    setOpen(false)
-  }
-
-  const setField = (field) => (event) => {
-    setForm((current) => ({ ...current, [field]: event.target.value }))
-  }
-
-  return (
-    <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography variant="h5" component="h1">Users</Typography>
-        <Button variant="contained" onClick={() => setOpen(true)}>Create user</Button>
-      </Stack>
-      <TextField size="small" label="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>Username</TableCell>
-            <TableCell>Display name</TableCell>
-            <TableCell>Email</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell align="right">Actions</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!isLoading && data?.content?.map((user) => (
-            <TableRow key={user.id}>
-              <TableCell>{user.username}</TableCell>
-              <TableCell>{user.displayName}</TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>{user.active ? 'Active' : 'Inactive'}</TableCell>
-              <TableCell align="right">
-                {user.active && (
-                  <Button size="small" color="error" onClick={() => deactivateUser({ id: user.id, version: user.version })}>Deactivate</Button>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <TablePagination
-        component="div"
-        count={data?.totalElements ?? 0}
-        page={page}
-        onPageChange={(_event, nextPage) => setPage(nextPage)}
-        rowsPerPage={size}
-        onRowsPerPageChange={(event) => {
-          setSize(Number(event.target.value))
-          setPage(0)
-        }}
-      />
-
-      <Dialog open={open} onClose={() => setOpen(false)}>
-        <form onSubmit={create}>
-          <DialogTitle>Create user</DialogTitle>
-          <DialogContent>
-            <Stack spacing={2} sx={{ pt: 1, minWidth: 360 }}>
-              <TextField label="Username" value={form.username} onChange={setField('username')} required />
-              <TextField label="Email" value={form.email} onChange={setField('email')} required />
-              <TextField label="Display name" value={form.displayName} onChange={setField('displayName')} required />
-              <TextField label="Temporary password" type="password" value={form.password} onChange={setField('password')} required />
-              <TextField select label="System role" value={form.systemRole} onChange={setField('systemRole')}>
-                <MenuItem value="USER">User</MenuItem>
-                <MenuItem value="SYSTEM_ADMIN">System administrator</MenuItem>
-              </TextField>
-            </Stack>
-          </DialogContent>
-          <DialogActions>
-            <Button type="submit" variant="contained">Create</Button>
-          </DialogActions>
-        </form>
-      </Dialog>
-    </Stack>
-  )
+  const [editing, setEditing] = useState(null)
+  const [resetting, setResetting] = useState(null)
+  const users = useGetUsersQuery({ page, size: 20, search, sortBy: 'username', sortDirection: 'asc' })
+  const [create] = useCreateUserMutation()
+  const [update] = useUpdateUserMutation()
+  const [resetPassword] = useResetPasswordMutation()
+  return <Stack spacing={2}>
+    <Typography variant="h5" component="h1">Users</Typography>
+    <Button variant="contained" onClick={() => setEditing({ systemRole: 'USER' })}>Create user</Button>
+    <TextField label="Search users" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+    <RecordsTable rows={users.data?.content} loading={users.isFetching} error={users.error} columns={[
+      { key: 'username', label: 'Username' }, { key: 'displayName', label: 'Name' }, { key: 'email', label: 'Email' },
+      { key: 'systemRole', label: 'Role' }, { key: 'active', label: 'Status', render: (row) => row.active ? 'Active' : 'Inactive' },
+      { key: 'actions', label: 'Actions', render: (row) => <><Button onClick={() => setEditing(row)}>Edit</Button><Button onClick={() => setResetting(row)}>Reset password</Button></> },
+    ]} />
+    <TablePagination component="div" count={users.data?.totalElements || 0} page={page} rowsPerPage={20}
+      rowsPerPageOptions={[20]} onPageChange={(_event, next) => setPage(next)} />
+    <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth>
+      <DialogTitle>{editing?.id ? 'Edit user' : 'Create user'}</DialogTitle><DialogContent>
+        {editing && <RecordForm key={editing.id || 'new'} initial={editing} fields={[
+          { name: 'username', label: 'Username' }, { name: 'email', label: 'Email', type: 'email' }, { name: 'displayName', label: 'Display name' },
+          { name: 'systemRole', label: 'System role', options: [{ value: 'USER', label: 'User' }, { value: 'SYSTEM_ADMIN', label: 'System administrator' }] },
+          ...(editing.id ? [{ name: 'active', label: 'Status', options: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] }] : [passwordField]),
+        ]} onSubmit={async (values) => {
+          await (editing.id ? update({ ...editing, ...values, active: values.active === 'true' })
+            : create({ ...values, mustChangePassword: true })).unwrap()
+          setEditing(null)
+        }} />}
+      </DialogContent>
+    </Dialog>
+    <Dialog open={Boolean(resetting)} onClose={() => setResetting(null)} fullWidth>
+      <DialogTitle>Reset password for {resetting?.username}</DialogTitle><DialogContent>
+        {resetting && <RecordForm fields={[passwordField]} submitLabel="Reset password" onSubmit={async (values) => {
+          await resetPassword({ id: resetting.id, version: resetting.version, newPassword: values.password, mustChangePassword: true }).unwrap()
+          setResetting(null)
+        }} />}
+      </DialogContent>
+    </Dialog>
+  </Stack>
 }

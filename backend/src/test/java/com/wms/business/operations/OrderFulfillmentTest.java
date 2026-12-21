@@ -27,12 +27,14 @@ class OrderFulfillmentTest {
     private final IPurchaseRepository purchases = mock(IPurchaseRepository.class);
     private final ISalesRepository sales = mock(ISalesRepository.class);
     private final IInventoryRepository inventory = mock(IInventoryRepository.class);
-    private final PurchaseBusiness purchaseBusiness = new PurchaseBusiness(purchases, inventory);
-    private final SalesBusiness salesBusiness = new SalesBusiness(sales, inventory);
+    private final PurchaseBusiness purchaseBusiness = new PurchaseBusiness(purchases, new InventoryBusiness(inventory));
+    private final SalesBusiness salesBusiness = new SalesBusiness(sales, new InventoryBusiness(inventory));
     private final BigDecimal ordered = BigDecimal.TEN;
 
     @BeforeEach
     void arrangeOrders() {
+        when(inventory.findOrCreateBalance(unit,1,20))
+            .thenReturn(new StockBalance(1L,1,20,BigDecimal.TEN,0));
         when(purchases.findPurchaseById(unit, 1)).thenReturn(Optional.of(purchase("CONFIRMED")));
         when(sales.findSalesById(unit, 1)).thenReturn(Optional.of(sale("CONFIRMED")));
         when(purchases.save(eq(unit), any(PurchaseOrder.class), any()))

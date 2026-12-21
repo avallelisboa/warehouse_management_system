@@ -1,0 +1,15 @@
+.shell { display: flex; min-height: 100vh; }
+.header { gap: 12px; }
+.title { flex: 1; }
+.company { min-width: 180px; background: white; border-radius: 4px; }
+.drawer { flex-shrink: 0; }
+.drawerOpen { width: 256px; }
+.paper { width: 256px; }
+.main { flex: 1; min-width: 0; }
+.content { padding: 24px; max-width: 1440px; margin: auto; }
+.navigationItem { padding-left: 24px; }
+@media (max-width: 600px) {
+  .title { display: none; }
+  .company { min-width: 140px; flex: 1; }
+  .content { padding: 16px; }
+}

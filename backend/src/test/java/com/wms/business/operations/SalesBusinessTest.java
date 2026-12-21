@@ -20,7 +20,7 @@ class SalesBusinessTest {
         IUnitOfWork unitOfWork=mock(IUnitOfWork.class);
         SalesOrder order=new SalesOrder(1L,1L,1L,"SO-1","DISPATCHED",0,null,null,List.of());
         when(salesRepository.findSalesById(unitOfWork,1L)).thenReturn(Optional.of(order));
-        SalesBusiness business=new SalesBusiness(salesRepository,inventoryRepository);
+        SalesBusiness business=new SalesBusiness(salesRepository,new InventoryBusiness(inventoryRepository));
         assertThrows(ConflictException.class,()->business.dispatch(unitOfWork,1L,0,1,List.of(),1L));
     }
 }

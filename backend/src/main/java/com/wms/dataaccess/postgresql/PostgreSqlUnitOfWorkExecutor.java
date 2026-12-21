@@ -68,6 +68,9 @@ public final class PostgreSqlUnitOfWorkExecutor implements IUnitOfWorkExecutor {
     }
 
     private Throwable translate(Throwable failure) {
+        if(failure instanceof org.hibernate.exception.ConstraintViolationException) {
+            return new com.wms.business.errors.ConflictException("Record conflicts with an existing record or referenced data");
+        }
         if (failure instanceof StorageException) {
             return failure;
         }

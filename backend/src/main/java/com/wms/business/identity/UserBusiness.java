@@ -35,6 +35,11 @@ public final class UserBusiness {
             true, mustChangePassword, 0, null, null, actorId, actorId));
     }
 
+    public void provisionAdministrator(IUnitOfWork unit,String username,String email,String password) {
+        if(userRepository.count(unit)>0)return;
+        create(unit,username,email,"Initial Administrator",password,SystemRole.SYSTEM_ADMIN,true,null);
+    }
+
     public ApplicationUser update(IUnitOfWork unitOfWork, long id, long version, String username,
                                   String email, String displayName, SystemRole systemRole,
                                   boolean active, boolean mustChangePassword, Long actorId) {
@@ -141,8 +146,8 @@ public final class UserBusiness {
     }
 
     private void validatePassword(String password) {
-        if (password == null || password.length() < 12 || password.length() > 128) {
-            throw new IllegalArgumentException("Password must contain 12 to 128 characters");
+        if (password == null || password.length() < 12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must contain at least 12 characters and at most 72 UTF-8 bytes");
         }
     }
 }

@@ -1,20 +1,98 @@
 import { useState } from 'react'
-import { Button, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
-import {useGetCategoriesQuery,useCreateCategoryMutation,useGetUnitsQuery,useCreateUnitMutation,useGetProductsQuery,useCreateProductMutation} from './catalogApi.js'
+import { z } from 'zod'
+import { Button, Dialog, DialogContent, DialogTitle, MenuItem, Stack, Tab, TablePagination, Tabs, TextField, Typography } from '@mui/material'
+import * as api from './catalogApi.js'
+import { usePermissions } from '../../shared/hooks/usePermissions.js'
+import { RecordForm } from '../../shared/components/RecordForm.jsx'
+import { RecordsTable } from '../../shared/components/RecordsTable.jsx'
 
-export function CatalogPage(){
- const [search,setSearch]=useState('');
- const categories=useGetCategoriesQuery(undefined); const units=useGetUnitsQuery(undefined); const products=useGetProductsQuery({page:0,size:50,search,sortBy:'name',sortDirection:'asc'});
- const [createCategory]=useCreateCategoryMutation(); const [createUnit]=useCreateUnitMutation(); const [createProduct]=useCreateProductMutation();
- const [category,setCategory]=useState({code:'',name:''}); const [unit,setUnit]=useState({code:'',name:'',decimalPlaces:0}); const [product,setProduct]=useState({sku:'',name:'',description:'',unitId:'',categoryId:'',lowStockThreshold:0,barcodes:''});
- const submitCategory=async(e)=>{e.preventDefault();await createCategory(category);setCategory({code:'',name:''})};
- const submitUnit=async(e)=>{e.preventDefault();await createUnit(unit);setUnit({code:'',name:'',decimalPlaces:0})};
- const submitProduct=async(e)=>{e.preventDefault();await createProduct({...product,unitId:Number(product.unitId),categoryId:product.categoryId?Number(product.categoryId):null,lowStockThreshold:Number(product.lowStockThreshold),barcodes:product.barcodes.split(',').map(x=>x.trim()).filter(Boolean)});setProduct({sku:'',name:'',description:'',unitId:'',categoryId:'',lowStockThreshold:0,barcodes:''})};
- return <Stack spacing={3}><Typography variant="h5">Catalog</Typography>
- <Stack direction={{xs:'column',md:'row'}} spacing={2}><form onSubmit={submitCategory}><Stack spacing={1}><Typography variant="h6">Category</Typography><TextField size="small" label="Code" value={category.code} onChange={e=>setCategory({...category,code:e.target.value})}/><TextField size="small" label="Name" value={category.name} onChange={e=>setCategory({...category,name:e.target.value})}/><Button type="submit" variant="outlined">Create</Button></Stack></form>
- <form onSubmit={submitUnit}><Stack spacing={1}><Typography variant="h6">Unit</Typography><TextField size="small" label="Code" value={unit.code} onChange={e=>setUnit({...unit,code:e.target.value})}/><TextField size="small" label="Name" value={unit.name} onChange={e=>setUnit({...unit,name:e.target.value})}/><TextField size="small" type="number" label="Decimal places" value={unit.decimalPlaces} onChange={e=>setUnit({...unit,decimalPlaces:Number(e.target.value)})}/><Button type="submit" variant="outlined">Create</Button></Stack></form>
- <form onSubmit={submitProduct}><Stack spacing={1}><Typography variant="h6">Product</Typography><TextField size="small" label="SKU" value={product.sku} onChange={e=>setProduct({...product,sku:e.target.value})}/><TextField size="small" label="Name" value={product.name} onChange={e=>setProduct({...product,name:e.target.value})}/><TextField size="small" label="Description" value={product.description} onChange={e=>setProduct({...product,description:e.target.value})}/><TextField size="small" select label="Unit" value={product.unitId} onChange={e=>setProduct({...product,unitId:e.target.value})}>{units.data?.map(u=><MenuItem key={u.id} value={u.id}>{u.name}</MenuItem>)}</TextField><TextField size="small" select label="Category" value={product.categoryId} onChange={e=>setProduct({...product,categoryId:e.target.value})}>{categories.data?.map(c=><MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}</TextField><TextField size="small" type="number" label="Low stock" value={product.lowStockThreshold} onChange={e=>setProduct({...product,lowStockThreshold:e.target.value})}/><TextField size="small" label="Barcodes" value={product.barcodes} onChange={e=>setProduct({...product,barcodes:e.target.value})}/><Button type="submit" variant="contained">Create product</Button></Stack></form></Stack>
- <TextField size="small" label="Search products" value={search} onChange={e=>setSearch(e.target.value)}/>
- <Table size="small"><TableHead><TableRow><TableCell>SKU</TableCell><TableCell>Name</TableCell><TableCell>Status</TableCell><TableCell>Low stock</TableCell></TableRow></TableHead><TableBody>{products.data?.content?.map(p=><TableRow key={p.id}><TableCell>{p.sku}</TableCell><TableCell>{p.name}</TableCell><TableCell>{p.active?'Active':'Inactive'}</TableCell><TableCell>{p.lowStockThreshold}</TableCell></TableRow>)}</TableBody></Table>
- </Stack>
+const statusField = { name: 'active', label: 'Status', options: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] }
+export function CatalogPage() {
+  const [tab, setTab] = useState(0)
+  return <Stack spacing={2}>
+    <Typography variant="h5" component="h1">Shared catalog</Typography>
+    <Tabs value={tab} onChange={(_event, value) => setTab(value)}><Tab label="Products" /><Tab label="Categories" /><Tab label="Units" /></Tabs>
+    {tab === 0 ? <Products /> : <ReferenceData key={tab} category={tab === 1} />}
+  </Stack>
+}
+
+function Products() {
+  const { admin } = usePermissions()
+  const [page, setPage] = useState(0)
+  const [search, setSearch] = useState('')
+  const [sortBy, setSortBy] = useState('name')
+  const [editing, setEditing] = useState(null)
+  const products = api.useGetProductsQuery({ page, size: 20, search, sortBy, sortDirection: 'asc' })
+  const categories = api.useGetCategoriesQuery()
+  const units = api.useGetUnitsQuery()
+  const [create] = api.useCreateProductMutation()
+  const [update] = api.useUpdateProductMutation()
+  const fields = [
+    { name: 'sku', label: 'SKU' }, { name: 'name', label: 'Name' }, { name: 'description', label: 'Description', required: false },
+    { name: 'unitId', label: 'Unit', options: units.data?.map((unit) => ({ value: unit.id, label: unit.name })) || [] },
+    { name: 'categoryId', label: 'Category', required: false, options: [{ value: '', label: 'None' }, ...(categories.data?.map((category) => ({ value: category.id, label: category.name })) || [])] },
+    { name: 'lowStockThreshold', label: 'Low-stock threshold', type: 'number', defaultValue: 0, schema: z.coerce.number().min(0) },
+  ]
+  return <Stack spacing={2}>
+    <Stack direction="row" spacing={2}>
+      <TextField fullWidth label="Search products" size="small" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+      <TextField select label="Sort" size="small" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }}>
+        <MenuItem value="name">Name</MenuItem><MenuItem value="sku">SKU</MenuItem>
+      </TextField>
+      {admin && <Button onClick={() => setEditing({ active: true })}>Create product</Button>}
+    </Stack>
+    <RecordsTable rows={products.data?.content} loading={products.isFetching} error={products.error} columns={[
+      { key: 'sku', label: 'SKU' }, { key: 'name', label: 'Name' },
+      { key: 'unitId', label: 'Unit', render: (row) => units.data?.find((unit) => unit.id === row.unitId)?.code },
+      { key: 'barcodes', label: 'Barcodes', render: (row) => row.barcodes?.map((barcode) => barcode.barcode).join(', ') },
+      { key: 'active', label: 'Status', render: (row) => row.active ? 'Active' : 'Inactive' },
+      { key: 'actions', label: 'Actions', render: (row) => admin && <Button onClick={() => setEditing(row)}>Edit</Button> },
+    ]} />
+    <TablePagination component="div" count={products.data?.totalElements || 0} page={page}
+      rowsPerPage={20} rowsPerPageOptions={[20]} onPageChange={(_event, next) => setPage(next)} />
+    <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth>
+      <DialogTitle>{editing?.id ? 'Edit product' : 'Create product'}</DialogTitle><DialogContent>
+        {editing && <RecordForm key={editing.id || 'new'} initial={editing}
+          fields={[...fields, ...(editing.id ? [statusField] : [{ name: 'barcodes', label: 'Barcodes (comma separated)', required: false }])]}
+          onSubmit={async (values) => {
+            const body = { ...editing, ...values, unitId: Number(values.unitId), categoryId: values.categoryId ? Number(values.categoryId) : null,
+              active: values.active === 'true', lowStockThreshold: Number(values.lowStockThreshold) }
+            if (editing.id) await update(body).unwrap()
+            else await create({ ...body, barcodes: values.barcodes.split(',').map((value) => value.trim()).filter(Boolean) }).unwrap()
+            setEditing(null)
+          }} />}
+      </DialogContent>
+    </Dialog>
+  </Stack>
+}
+
+function ReferenceData({ category }) {
+  const { admin } = usePermissions()
+  const [editing, setEditing] = useState(null)
+  const useRecords = category ? api.useGetCategoriesQuery : api.useGetUnitsQuery
+  const useCreate = category ? api.useCreateCategoryMutation : api.useCreateUnitMutation
+  const useUpdate = category ? api.useUpdateCategoryMutation : api.useUpdateUnitMutation
+  const records = useRecords()
+  const [create] = useCreate()
+  const [update] = useUpdate()
+  return <Stack spacing={2}>
+    {admin && <Button onClick={() => setEditing({ active: true })}>Create {category ? 'category' : 'unit'}</Button>}
+    <RecordsTable rows={records.data} loading={records.isFetching} error={records.error} columns={[
+      { key: 'code', label: 'Code' }, { key: 'name', label: 'Name' },
+      { key: 'active', label: 'Status', render: (row) => row.active ? 'Active' : 'Inactive' },
+      { key: 'actions', label: 'Actions', render: (row) => admin && <Button onClick={() => setEditing(row)}>Edit</Button> },
+    ]} />
+    <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth>
+      <DialogTitle>{editing?.id ? 'Edit' : 'Create'} {category ? 'category' : 'unit'}</DialogTitle>
+      <DialogContent>{editing && <RecordForm key={editing.id || 'new'} initial={editing}
+        fields={[{ name: 'code', label: 'Code' }, { name: 'name', label: 'Name' },
+          ...(!category ? [{ name: 'decimalPlaces', label: 'Decimal places', type: 'number', defaultValue: 0, schema: z.coerce.number().int().min(0).max(6) }] : []),
+          ...(editing.id ? [statusField] : [])]}
+        onSubmit={async (values) => {
+          const body = { ...editing, ...values, active: values.active === 'true', decimalPlaces: Number(values.decimalPlaces || 0) }
+          await (editing.id ? update(body) : create(body)).unwrap()
+          setEditing(null)
+        }} />}</DialogContent>
+    </Dialog>
+  </Stack>
 }

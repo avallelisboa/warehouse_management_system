@@ -2,7 +2,7 @@
 
 Read PROJECT_CONTEXT.md, BACKEND_ARCHITECTURE.md and FRONTEND_REQUIREMENTS.md before planning or modifying code.
 
-The application supports multiple ordinary Company domain entities in one database. It must not introduce multi-tenancy, tenant identifiers, tenant resolution, tenant contexts, tenant-specific schemas or implicit tenant repository filtering. Company ownership and access must be expressed through domain relationships and business/authorization rules. These documents define the approved Modular Layered Architecture and project scope. Do not introduce microservices, additional architectural layers, TypeScript, or framework-driven implementation selection. Pending decisions are not authorization to invent requirements. Ask before significant architectural or functional decisions; explain conflicts rather than silently overriding approved rules.
+The application supports multiple ordinary Company domain entities in one database. It must not introduce multi-tenancy, tenant identifiers, tenant resolution, tenant contexts, tenant-specific schemas or implicit tenant repository filtering. Company ownership and access must be expressed through domain relationships and business/authorization rules. These documents define the approved Modular Layered Architecture and project scope. Do not introduce microservices, additional architectural layers, TypeScript, or framework-driven implementation selection. The owner delegates routine functional and technical decisions to the AI: choose the simplest coherent solution, document significant decisions and continue. Ask only before changing explicit architectural requirements or when an essential external blocker prevents progress.
 
 ## Autonomous implementation authorization
 
@@ -27,7 +27,7 @@ Own correctness and maintainability. Do not knowingly ship defective or incomple
 ## Workflow
 
 1. Inspect existing repository and read all four documents.
-2. Before initial implementation, summarize requirements, identify conflicts and unresolved decisions, and propose an incremental plan for approval.
+2. Summarize requirements and proceed incrementally under the owner's autonomous completion authorization; no intermediate functional-policy approvals are required.
 3. For each approved task, inspect affected code, implement the smallest cohesive change, test and review it against these documents.
 4. Review and update README.md as part of the same change whenever documentation is affected. Update the requirements documents when an approved decision changes.
 5. Report changes, verification, documentation updates and outstanding issues.

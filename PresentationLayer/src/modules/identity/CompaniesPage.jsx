@@ -1,102 +1,37 @@
 import { useState } from 'react'
-import {
-  Button, Dialog, DialogActions, DialogContent, DialogTitle,
-  Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow,
-  TextField, Typography,
-} from '@mui/material'
-import { useCreateCompanyMutation, useDeactivateCompanyMutation, useGetCompaniesQuery } from './companiesApi.js'
+import { Button, Dialog, DialogContent, DialogTitle, Stack, TablePagination, TextField, Typography } from '@mui/material'
+import { useCreateCompanyMutation, useUpdateCompanyMutation, useGetCompaniesQuery } from './companiesApi.js'
+import { RecordForm } from '../../shared/components/RecordForm.jsx'
+import { RecordsTable } from '../../shared/components/RecordsTable.jsx'
 
 export function CompaniesPage() {
   const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [open, setOpen] = useState(false)
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
-  const { data, isLoading } = useGetCompaniesQuery({ page, size, search, sortBy: 'name', sortDirection: 'asc' })
-  const [createCompany] = useCreateCompanyMutation()
-  const [deactivateCompany] = useDeactivateCompanyMutation()
-
-  const create = async (event) => {
-    event.preventDefault()
-    await createCompany({ code, name })
-    setCode('')
-    setName('')
-    setOpen(false)
-  }
-
-  return (
-    <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography variant="h5" component="h1">Companies</Typography>
-        <Button variant="contained" onClick={() => setOpen(true)}>Create company</Button>
-      </Stack>
-      <TextField
-        size="small"
-        label="Search"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>Code</TableCell>
-            <TableCell>Name</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell align="right">Actions</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!isLoading && data?.content?.map((company) => (
-            <TableRow key={company.id}>
-              <TableCell>{company.code}</TableCell>
-              <TableCell>{company.name}</TableCell>
-              <TableCell>{company.active ? 'Active' : 'Inactive'}</TableCell>
-              <TableCell align="right">
-                {company.active && (
-                  <Button
-                    size="small"
-                    color="error"
-                    onClick={() => deactivateCompany({ id: company.id, version: company.version })}
-                  >Deactivate</Button>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <TablePagination
-        component="div"
-        count={data?.totalElements ?? 0}
-        page={page}
-        onPageChange={(_event, nextPage) => setPage(nextPage)}
-        rowsPerPage={size}
-        onRowsPerPageChange={(event) => {
-          setSize(Number(event.target.value))
-          setPage(0)
-        }}
-      />
-
-      <Dialog open={open} onClose={() => setOpen(false)}>
-        <BoxForm create={create} code={code} setCode={setCode} name={name} setName={setName} />
-      </Dialog>
-    </Stack>
-  )
-}
-
-function BoxForm({ create, code, setCode, name, setName }) {
-  return (
-    <form onSubmit={create}>
-      <DialogTitle>Create company</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1, minWidth: 320 }}>
-          <TextField label="Code" value={code} onChange={(event) => setCode(event.target.value)} required />
-          <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} required />
-        </Stack>
+  const [editing, setEditing] = useState(null)
+  const companies = useGetCompaniesQuery({ page, size: 20, search, sortBy: 'name', sortDirection: 'asc' })
+  const [create] = useCreateCompanyMutation()
+  const [update] = useUpdateCompanyMutation()
+  return <Stack spacing={2}>
+    <Typography variant="h5" component="h1">Companies</Typography>
+    <Button variant="contained" onClick={() => setEditing({})}>Create company</Button>
+    <TextField label="Search companies" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+    <RecordsTable rows={companies.data?.content} error={companies.error} loading={companies.isFetching} columns={[
+      { key: 'code', label: 'Code' }, { key: 'name', label: 'Name' },
+      { key: 'active', label: 'Status', render: (row) => row.active ? 'Active' : 'Inactive' },
+      { key: 'actions', label: 'Actions', render: (row) => <Button onClick={() => setEditing(row)}>Edit</Button> },
+    ]} />
+    <TablePagination component="div" count={companies.data?.totalElements || 0} page={page} rowsPerPage={20}
+      rowsPerPageOptions={[20]} onPageChange={(_event, next) => setPage(next)} />
+    <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth>
+      <DialogTitle>{editing?.id ? 'Edit company' : 'Create company'}</DialogTitle><DialogContent>
+        {editing && <RecordForm key={editing.id || 'new'} initial={editing} fields={[
+          { name: 'code', label: 'Code' }, { name: 'name', label: 'Name' },
+          ...(editing.id ? [{ name: 'active', label: 'Status', options: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] }] : []),
+        ]} onSubmit={async (values) => {
+          await (editing.id ? update({ ...editing, ...values, active: values.active === 'true' }) : create(values)).unwrap()
+          setEditing(null)
+        }} />}
       </DialogContent>
-      <DialogActions>
-        <Button type="submit" variant="contained">Create</Button>
-      </DialogActions>
-    </form>
-  )
+    </Dialog>
+  </Stack>
 }

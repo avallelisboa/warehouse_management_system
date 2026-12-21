@@ -3,6 +3,8 @@ package com.wms.servicelayer.operations;
 import java.util.List;
 import com.wms.business.operations.*;
 import com.wms.business.transactions.IUnitOfWorkExecutor;
+import com.wms.business.identity.AuthorizationBusiness;
+import static com.wms.business.identity.AuthorizationBusiness.Permission.*;
 
 public final class DefaultOperationsService implements IOperationsService {
     private final WarehouseBusiness warehouseBusiness;
@@ -11,44 +13,147 @@ public final class DefaultOperationsService implements IOperationsService {
     private final PurchaseBusiness purchaseBusiness;
     private final SalesBusiness salesBusiness;
     private final IUnitOfWorkExecutor executor;
+    private final AuthorizationBusiness authorization;
+    private final OperationAccessBusiness access;
 
     public DefaultOperationsService(WarehouseBusiness warehouseBusiness,InventoryBusiness inventoryBusiness,
                                     TradingPartnerBusiness tradingPartnerBusiness,PurchaseBusiness purchaseBusiness,
-                                    SalesBusiness salesBusiness,IUnitOfWorkExecutor executor){
+                                     SalesBusiness salesBusiness,IUnitOfWorkExecutor executor,
+                                     AuthorizationBusiness authorization,OperationAccessBusiness access){
         this.warehouseBusiness=warehouseBusiness;this.inventoryBusiness=inventoryBusiness;this.tradingPartnerBusiness=tradingPartnerBusiness;this.purchaseBusiness=purchaseBusiness;this.salesBusiness=salesBusiness;this.executor=executor;
+        this.authorization=authorization;this.access=access;
     }
 
-    @Override public OperationResponses.WarehouseResponse createWarehouse(OperationCommands.WarehouseCreate c,Long actorId)throws Exception{return executor.execute(u->mapWarehouse(warehouseBusiness.create(u,c.companyId(),c.code(),c.name(),c.address(),actorId)));}
-    @Override public OperationResponses.WarehouseResponse updateWarehouse(long id,OperationCommands.WarehouseUpdate c,Long actorId)throws Exception{return executor.execute(u->mapWarehouse(warehouseBusiness.update(u,id,c.version(),c.code(),c.name(),c.address(),c.active())));}
-    @Override public OperationResponses.WarehouseResponse findWarehouse(long id)throws Exception{return executor.execute(u->mapWarehouse(warehouseBusiness.find(u,id)));}
-    @Override public List<OperationResponses.WarehouseResponse> warehouses(long companyId)throws Exception{return executor.execute(u->warehouseBusiness.findByCompany(u,companyId).stream().map(this::mapWarehouse).toList());}
-    @Override public OperationResponses.LocationResponse createLocation(long warehouseId,OperationCommands.LocationCreate c,Long actorId)throws Exception{return executor.execute(u->mapLocation(warehouseBusiness.createLocation(u,warehouseId,c.code(),c.name(),actorId)));}
-    @Override public List<OperationResponses.LocationResponse> locations(long warehouseId)throws Exception{return executor.execute(u->warehouseBusiness.locations(u,warehouseId).stream().map(this::mapLocation).toList());}
+    @Override public List<CompanyOption> accessibleCompanies(long actor)throws Exception {
+        return executor.execute(u->authorization.companies(u,actor).stream().map(c->new CompanyOption(c.id(),c.name())).toList());
+    }
+    @Override public OperationResponses.WarehouseResponse createWarehouse(OperationCommands.WarehouseCreate c,Long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,c.companyId(),MANAGE);
+            return mapWarehouse(warehouseBusiness.create(u,c.companyId(),c.code(),c.name(),c.address(),actor));});
+    }
+    @Override public OperationResponses.WarehouseResponse updateWarehouse(long id,OperationCommands.WarehouseUpdate c,Long actor)throws Exception {
+        return executor.execute(u->{access.warehouse(u,actor,id,MANAGE);
+            return mapWarehouse(warehouseBusiness.update(u,id,c.version(),c.code(),c.name(),c.address(),c.active()));});
+    }
+    @Override public OperationResponses.WarehouseResponse findWarehouse(long id,long actor)throws Exception {
+        return executor.execute(u->mapWarehouse(access.warehouse(u,actor,id,READ)));
+    }
+    @Override public List<OperationResponses.WarehouseResponse> warehouses(long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,company,READ);
+            return warehouseBusiness.findByCompany(u,company).stream().map(this::mapWarehouse).toList();});
+    }
+    @Override public OperationResponses.LocationResponse createLocation(long warehouse,OperationCommands.LocationCreate c,Long actor)throws Exception {
+        return executor.execute(u->{access.warehouse(u,actor,warehouse,MANAGE);
+            return mapLocation(warehouseBusiness.createLocation(u,warehouse,c.code(),c.name(),actor));});
+    }
+    @Override public List<OperationResponses.LocationResponse> locations(long warehouse,long actor)throws Exception {
+        return executor.execute(u->{access.warehouse(u,actor,warehouse,READ);
+            return warehouseBusiness.locations(u,warehouse).stream().map(this::mapLocation).toList();});
+    }
 
-    @Override public OperationResponses.StockBalanceResponse receive(OperationCommands.Receive c,Long actorId)throws Exception{return executor.execute(u->mapBalance(inventoryBusiness.receive(u,c.locationId(),c.productId(),c.quantity(),c.referenceType(),c.referenceId(),c.note(),actorId)));}
-    @Override public OperationResponses.StockBalanceResponse dispatch(OperationCommands.Dispatch c,Long actorId)throws Exception{return executor.execute(u->mapBalance(inventoryBusiness.dispatch(u,c.locationId(),c.productId(),c.quantity(),c.referenceType(),c.referenceId(),c.note(),actorId)));}
-    @Override public OperationResponses.StockBalanceResponse adjust(OperationCommands.Adjust c,Long actorId)throws Exception{return executor.execute(u->mapBalance(inventoryBusiness.adjust(u,c.locationId(),c.productId(),c.quantityDelta(),"ADJUSTMENT","MANUAL",null,c.note(),actorId)));}
-    @Override public OperationResponses.StockBalanceResponse transfer(OperationCommands.Transfer c,Long actorId)throws Exception{return executor.execute(u->{inventoryBusiness.transfer(u,c.fromLocationId(),c.toLocationId(),c.productId(),c.quantity(),actorId);return mapBalance(inventoryBusiness.balances(u,c.toLocationId()).stream().filter(b->b.productId()==c.productId()).findFirst().orElseThrow());});}
-    @Override public List<OperationResponses.StockBalanceResponse> balances(long locationId)throws Exception{return executor.execute(u->inventoryBusiness.balances(u,locationId).stream().map(this::mapBalance).toList());}
-    @Override public List<OperationResponses.MovementResponse> movements(int limit)throws Exception{return executor.execute(u->inventoryBusiness.movements(u,limit).stream().map(this::mapMovement).toList());}
+    @Override public OperationResponses.StockBalanceResponse receive(OperationCommands.Receive c,Long actor)throws Exception {
+        return executor.execute(u->{access.location(u,actor,c.locationId(),OPERATE);access.quantity(u,c.productId(),c.quantity());
+            return mapBalance(inventoryBusiness.receive(u,c.locationId(),c.productId(),c.quantity(),"MANUAL",null,c.note(),actor));});
+    }
+    @Override public OperationResponses.StockBalanceResponse dispatch(OperationCommands.Dispatch c,Long actor)throws Exception {
+        return executor.execute(u->{access.location(u,actor,c.locationId(),OPERATE);access.quantity(u,c.productId(),c.quantity());
+            return mapBalance(inventoryBusiness.dispatch(u,c.locationId(),c.productId(),c.quantity(),"MANUAL",null,c.note(),actor));});
+    }
+    @Override public OperationResponses.StockBalanceResponse adjust(OperationCommands.Adjust c,Long actor)throws Exception {
+        return executor.execute(u->{access.location(u,actor,c.locationId(),OPERATE);access.quantity(u,c.productId(),c.quantityDelta());
+            if(c.note()==null||c.note().isBlank())throw new IllegalArgumentException("Adjustment reason is required");
+            return mapBalance(inventoryBusiness.adjust(u,c.locationId(),c.productId(),c.quantityDelta(),"ADJUSTMENT","MANUAL",null,c.note(),actor));});
+    }
+    @Override public OperationResponses.StockBalanceResponse transfer(OperationCommands.Transfer c,Long actor)throws Exception {
+        return executor.execute(u->{long company=access.location(u,actor,c.fromLocationId(),OPERATE);
+            access.sameCompany(company,access.location(u,actor,c.toLocationId(),OPERATE));access.quantity(u,c.productId(),c.quantity());
+            inventoryBusiness.transfer(u,c.fromLocationId(),c.toLocationId(),c.productId(),c.quantity(),actor);
+            return mapBalance(inventoryBusiness.balances(u,c.toLocationId()).stream().filter(b->b.productId()==c.productId()).findFirst().orElseThrow());});
+    }
+    @Override public List<OperationResponses.StockBalanceResponse> balances(long location,long actor)throws Exception {
+        return executor.execute(u->{access.location(u,actor,location,READ);
+            return inventoryBusiness.balances(u,location).stream().map(this::mapBalance).toList();});
+    }
+    @Override public List<OperationResponses.MovementResponse> movements(Long company,int limit,long actor)throws Exception {
+        return executor.execute(u->{authorization.report(u,actor,company);
+            return inventoryBusiness.movements(u,company,limit).stream().map(this::mapMovement).toList();});
+    }
 
-    @Override public OperationResponses.PartnerResponse createSupplier(OperationCommands.SupplierCreate c)throws Exception{return executor.execute(u->{Supplier s=tradingPartnerBusiness.createSupplier(u,c.companyId(),c.code(),c.name(),c.email(),c.phone());return mapSupplier(s);});}
-    @Override public OperationResponses.PartnerResponse createCustomer(OperationCommands.CustomerCreate c)throws Exception{return executor.execute(u->{Customer cst=tradingPartnerBusiness.createCustomer(u,c.companyId(),c.code(),c.name(),c.email(),c.phone());return mapCustomer(cst);});}
-    @Override public List<OperationResponses.PartnerResponse> suppliers(long companyId)throws Exception{return executor.execute(u->tradingPartnerBusiness.suppliers(u,companyId).stream().map(this::mapSupplier).toList());}
-    @Override public List<OperationResponses.PartnerResponse> customers(long companyId)throws Exception{return executor.execute(u->tradingPartnerBusiness.customers(u,companyId).stream().map(this::mapCustomer).toList());}
+    @Override public OperationResponses.PartnerResponse createSupplier(OperationCommands.SupplierCreate c,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,c.companyId(),MANAGE);
+            return mapSupplier(tradingPartnerBusiness.createSupplier(u,c.companyId(),c.code(),c.name(),c.email(),c.phone()));});
+    }
+    @Override public OperationResponses.PartnerResponse createCustomer(OperationCommands.CustomerCreate c,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,c.companyId(),MANAGE);
+            return mapCustomer(tradingPartnerBusiness.createCustomer(u,c.companyId(),c.code(),c.name(),c.email(),c.phone()));});
+    }
+    @Override public List<OperationResponses.PartnerResponse> suppliers(long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,company,READ);
+            return tradingPartnerBusiness.suppliers(u,company).stream().map(this::mapSupplier).toList();});
+    }
+    @Override public List<OperationResponses.PartnerResponse> customers(long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,company,READ);
+            return tradingPartnerBusiness.customers(u,company).stream().map(this::mapCustomer).toList();});
+    }
 
-    @Override public OperationResponses.PurchaseResponse createPurchase(OperationCommands.PurchaseCreate c)throws Exception{return executor.execute(u->{List<PurchaseOrderLine> lines=c.lines().stream().map(l->new PurchaseOrderLine(null,l.productId(),l.orderedQuantity(),java.math.BigDecimal.ZERO)).toList();return mapPurchase(purchaseBusiness.create(u,c.companyId(),c.supplierId(),c.orderNumber(),lines));});}
-    @Override public OperationResponses.PurchaseResponse findPurchase(long id)throws Exception{return executor.execute(u->mapPurchase(purchaseBusiness.find(u,id)));}
-    @Override public List<OperationResponses.PurchaseResponse> purchases(long companyId)throws Exception{return executor.execute(u->purchaseBusiness.findByCompany(u,companyId).stream().map(this::mapPurchase).toList());}
-    @Override public OperationResponses.PurchaseResponse updatePurchaseStatus(long id,OperationCommands.PurchaseStatus c)throws Exception{return executor.execute(u->mapPurchase(purchaseBusiness.updateStatus(u,id,c.version(),c.status())));}
-    @Override public OperationResponses.PurchaseResponse receivePurchase(long id,OperationCommands.PurchaseReceive c,Long actorId)throws Exception{return executor.execute(u->{PurchaseOrder order=purchaseBusiness.find(u,id);var lines=c.lines().stream().map(line->new com.wms.business.operations.PurchaseReceiveLine(line.lineId(),line.quantity())).toList();return mapPurchase(purchaseBusiness.receive(u,id,order.version(),c.locationId(),lines,actorId));});}
+    @Override public OperationResponses.PurchaseResponse createPurchase(OperationCommands.PurchaseCreate c,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,c.companyId(),OPERATE);access.supplier(u,c.companyId(),c.supplierId());
+            if(c.lines()==null)throw new IllegalArgumentException("Order lines are required");
+            c.lines().forEach(l->access.quantity(u,l.productId(),l.orderedQuantity()));
+            List<PurchaseOrderLine> lines=c.lines().stream().map(l->new PurchaseOrderLine(null,l.productId(),l.orderedQuantity(),java.math.BigDecimal.ZERO)).toList();
+            return mapPurchase(purchaseBusiness.create(u,c.companyId(),c.supplierId(),c.orderNumber(),lines));});
+    }
+    @Override public OperationResponses.PurchaseResponse findPurchase(long id,long actor)throws Exception {
+        return executor.execute(u->{var order=purchaseBusiness.find(u,id);authorization.company(u,actor,order.companyId(),READ);return mapPurchase(order);});
+    }
+    @Override public List<OperationResponses.PurchaseResponse> purchases(long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,company,READ);
+            return purchaseBusiness.findByCompany(u,company).stream().map(this::mapPurchase).toList();});
+    }
+    @Override public OperationResponses.PurchaseResponse updatePurchaseStatus(long id,OperationCommands.PurchaseStatus c,long actor)throws Exception {
+        return executor.execute(u->{var order=purchaseBusiness.find(u,id);authorization.company(u,actor,order.companyId(),OPERATE);
+            return mapPurchase(purchaseBusiness.updateStatus(u,id,c.version(),c.status()));});
+    }
+    @Override public OperationResponses.PurchaseResponse receivePurchase(long id,OperationCommands.PurchaseReceive c,Long actor)throws Exception {
+        return executor.execute(u->{var order=purchaseBusiness.find(u,id);authorization.company(u,actor,order.companyId(),OPERATE);
+            access.sameCompany(order.companyId(),access.location(u,actor,c.locationId(),OPERATE));
+            if(c.lines()==null)throw new IllegalArgumentException("Receipt lines are required");
+            c.lines().forEach(l->{var line=order.lines().stream().filter(x->x.id()==l.lineId()).findFirst()
+                .orElseThrow(()->new IllegalArgumentException("Line does not belong to order"));access.quantity(u,line.productId(),l.quantity());});
+            var lines=c.lines().stream().map(l->new PurchaseReceiveLine(l.lineId(),l.quantity())).toList();
+            return mapPurchase(purchaseBusiness.receive(u,id,c.version(),c.locationId(),lines,actor));});
+    }
 
-    @Override public OperationResponses.SalesResponse createSales(OperationCommands.SalesCreate c)throws Exception{return executor.execute(u->{List<SalesOrderLine> lines=c.lines().stream().map(l->new SalesOrderLine(null,l.productId(),l.quantity(),java.math.BigDecimal.ZERO)).toList();return mapSales(salesBusiness.create(u,c.companyId(),c.customerId(),c.orderNumber(),lines));});}
-    @Override public OperationResponses.SalesResponse findSales(long id)throws Exception{return executor.execute(u->mapSales(salesBusiness.find(u,id)));}
-    @Override public List<OperationResponses.SalesResponse> sales(long companyId)throws Exception{return executor.execute(u->salesBusiness.findByCompany(u,companyId).stream().map(this::mapSales).toList());}
-    @Override public OperationResponses.SalesResponse updateSalesStatus(long id,OperationCommands.SalesStatus c)throws Exception{return executor.execute(u->mapSales(salesBusiness.updateStatus(u,id,c.version(),c.status())));}
-    @Override public OperationResponses.SalesResponse dispatchSales(long id,OperationCommands.SalesDispatch c,Long actorId)throws Exception{return executor.execute(u->{SalesOrder order=salesBusiness.find(u,id);var lines=c.lines().stream().map(line->new com.wms.business.operations.SalesDispatchLine(line.lineId(),line.quantity())).toList();return mapSales(salesBusiness.dispatch(u,id,order.version(),c.locationId(),lines,actorId));});}
-    @Override public com.wms.business.reporting.DashboardSummary dashboard()throws Exception{return executor.execute(u->inventoryBusiness.dashboard(u));}
+    @Override public OperationResponses.SalesResponse createSales(OperationCommands.SalesCreate c,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,c.companyId(),OPERATE);access.customer(u,c.companyId(),c.customerId());
+            if(c.lines()==null)throw new IllegalArgumentException("Order lines are required");
+            c.lines().forEach(l->access.quantity(u,l.productId(),l.quantity()));
+            List<SalesOrderLine> lines=c.lines().stream().map(l->new SalesOrderLine(null,l.productId(),l.quantity(),java.math.BigDecimal.ZERO)).toList();
+            return mapSales(salesBusiness.create(u,c.companyId(),c.customerId(),c.orderNumber(),lines));});
+    }
+    @Override public OperationResponses.SalesResponse findSales(long id,long actor)throws Exception {
+        return executor.execute(u->{var order=salesBusiness.find(u,id);authorization.company(u,actor,order.companyId(),READ);return mapSales(order);});
+    }
+    @Override public List<OperationResponses.SalesResponse> sales(long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.company(u,actor,company,READ);
+            return salesBusiness.findByCompany(u,company).stream().map(this::mapSales).toList();});
+    }
+    @Override public OperationResponses.SalesResponse updateSalesStatus(long id,OperationCommands.SalesStatus c,long actor)throws Exception {
+        return executor.execute(u->{var order=salesBusiness.find(u,id);authorization.company(u,actor,order.companyId(),OPERATE);
+            return mapSales(salesBusiness.updateStatus(u,id,c.version(),c.status()));});
+    }
+    @Override public OperationResponses.SalesResponse dispatchSales(long id,OperationCommands.SalesDispatch c,Long actor)throws Exception {
+        return executor.execute(u->{var order=salesBusiness.find(u,id);authorization.company(u,actor,order.companyId(),OPERATE);
+            access.sameCompany(order.companyId(),access.location(u,actor,c.locationId(),OPERATE));
+            if(c.lines()==null)throw new IllegalArgumentException("Dispatch lines are required");
+            c.lines().forEach(l->{var line=order.lines().stream().filter(x->x.id()==l.lineId()).findFirst()
+                .orElseThrow(()->new IllegalArgumentException("Line does not belong to order"));access.quantity(u,line.productId(),l.quantity());});
+            var lines=c.lines().stream().map(l->new SalesDispatchLine(l.lineId(),l.quantity())).toList();
+            return mapSales(salesBusiness.dispatch(u,id,c.version(),c.locationId(),lines,actor));});
+    }
+    @Override public com.wms.business.reporting.DashboardSummary dashboard(Long company,long actor)throws Exception {
+        return executor.execute(u->{authorization.report(u,actor,company);return inventoryBusiness.dashboard(u,company);});
+    }
 
     private OperationResponses.WarehouseResponse mapWarehouse(Warehouse x){return new OperationResponses.WarehouseResponse(x.id(),x.companyId(),x.code(),x.name(),x.address(),x.active(),x.version());}
     private OperationResponses.LocationResponse mapLocation(WarehouseLocation x){return new OperationResponses.LocationResponse(x.id(),x.warehouseId(),x.code(),x.name(),x.active(),x.version());}

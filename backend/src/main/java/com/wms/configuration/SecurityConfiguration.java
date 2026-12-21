@@ -45,6 +45,9 @@ public class SecurityConfiguration {
         CsrfTokenRequestAttributeHandler requestHandler = new CsrfTokenRequestAttributeHandler();
 
         http
+            .addFilterBefore(new SessionAccountFilter(applicationUserDetailsService()),
+                org.springframework.security.web.access.intercept.AuthorizationFilter.class)
+            .exceptionHandling(errors->errors.authenticationEntryPoint((request,response,error)->response.sendError(401)))
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())

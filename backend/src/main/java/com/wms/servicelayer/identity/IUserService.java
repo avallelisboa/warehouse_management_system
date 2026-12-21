@@ -2,6 +2,7 @@ package com.wms.servicelayer.identity;
 
 
 public interface IUserService {
+    void provisionAdministrator(String username,String email,String password)throws Exception;
     IdentityResponses.UserResponse create(UserCommands.Create command, Long actorId) throws Exception;
     IdentityResponses.UserResponse update(long id, UserCommands.Update command, Long actorId) throws Exception;
     IdentityResponses.UserResponse deactivate(long id, UserCommands.Deactivate command, Long actorId) throws Exception;

@@ -24,7 +24,7 @@ Cross-company transfers, purchases, sales and reporting are authorized only thro
 
 ## Proposed functional scope
 
-The following is the working product scope, not a finalized set of business rules or acceptance criteria. Confirm detailed workflows before implementing them.
+The following scope is implemented under the owner's autonomous completion authorization. Routine workflow decisions are delegated to the AI; the release exclusions and approved policies below take precedence over earlier proposed capabilities.
 
 | Area | Capabilities |
 |---|---|
@@ -40,7 +40,19 @@ Candidate domain concepts: Product, Category, ProductVariant, Warehouse, StockLe
 
 ## Correctness expectations
 
-BusinessLayer is authoritative for stock changes, validation, authorization-related business policies and workflow transitions. Preserve inventory consistency and auditability; define atomicity, uniqueness and concurrency guarantees independent of storage provider. Do not assume negative stock, reservation, costing, cancellation, return or transfer policies without approval. API must enforce access independently of UI visibility.
+BusinessLayer is authoritative for stock changes, validation, authorization-related business policies and workflow transitions. Preserve inventory consistency and auditability; define atomicity, uniqueness and concurrency guarantees independent of storage provider. API must enforce access independently of UI visibility. Routine policy decisions are delegated under the following approved release rules.
+
+## Approved portfolio release policies
+
+- System administrators access all companies. Ordinary users require an active company membership and applicable permissions; the backend validates ownership on operational requests.
+- Shared catalog is application-wide; modifications are restricted to system administrators.
+- OWNER and ADMIN manage company resources and operations; MEMBER performs purchasing, sales and stock operations; VIEWER is read-only. System administrators manage users and memberships.
+- Transfers are immediate, atomic and restricted to locations of the same company. Cross-company transfers and advanced cross-company workflows are excluded.
+- Company reporting is available to authorized members; all-company reporting is restricted to system administrators.
+- Reservations and returns are deferred. Dispatch validates available stock atomically; negative stock is prohibited.
+- Partial receipts and dispatches are supported. Fulfillment requires the displayed order version; stale/replayed requests fail without additional stock updates. Orders start as drafts, may be confirmed, and may be fulfilled directly; cancellation is allowed only before any fulfillment.
+- Inventory changes, movements and fulfillment commit together. Quantities respect product unit precision (up to six decimal places). Cost valuation is excluded.
+- The AI may resolve remaining routine functional and technical decisions autonomously, document them briefly and continue without intermediate approvals.
 
 ## Approved Phase 2 plan
 
@@ -92,7 +104,7 @@ The project uses Java 25 LTS, Maven, Spring Boot 4.x, PostgreSQL, JPA/Hibernate 
 
 ## Pending decisions
 
-Confirm MVP boundaries, entity schema and relationships, SKU uniqueness and sharing rules, units and quantities, inventory costing, stock reservation and concurrency rules, transfer lifecycle, receipt/dispatch/return rules, audit requirements, company membership, roles and permissions, API contracts and deployment. Phase 2.1 authentication and authorization behavior is implemented; production deployment hardening remains pending. Company ownership and cross-company operations must be specified by approved domain rules before implementation. Do not implement alternative storage providers until required.
+Routine functional policies and API contracts are delegated to the AI under the approved release rules. Production deployment target, secrets and production hardening remain pending; alternative storage providers are excluded until required. Explicit architecture requirements remain binding.
 
 ## Project documentation deliverable
 

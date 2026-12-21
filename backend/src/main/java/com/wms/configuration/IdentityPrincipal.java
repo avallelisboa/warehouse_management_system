@@ -11,15 +11,24 @@ public final class IdentityPrincipal implements UserDetails {
     private final String password;
     private final boolean active;
     private final Set<GrantedAuthority> authorities;
+    private final boolean mustChangePassword;
 
     public IdentityPrincipal(long userId, String username, String password,
                              boolean active, Set<GrantedAuthority> authorities) {
+        this(userId,username,password,active,authorities,false);
+    }
+
+    public IdentityPrincipal(long userId,String username,String password,boolean active,
+                             Set<GrantedAuthority> authorities,boolean mustChangePassword) {
         this.userId = userId;
         this.username = username;
         this.password = password;
         this.active = active;
         this.authorities = authorities;
+        this.mustChangePassword=mustChangePassword;
     }
+
+    public boolean mustChangePassword(){return mustChangePassword;}
 
     public long getUserId() {
         return userId;

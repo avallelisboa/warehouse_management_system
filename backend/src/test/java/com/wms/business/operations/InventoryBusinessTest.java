@@ -32,6 +32,8 @@ class InventoryBusinessTest {
         IUnitOfWork unitOfWork = mock(IUnitOfWork.class);
         InventoryBusiness business = new InventoryBusiness(repository);
 
+        org.mockito.Mockito.when(repository.findOrCreateBalance(unitOfWork, 1, 2))
+            .thenReturn(new StockBalance(1L, 1, 2, BigDecimal.TEN, 0));
         business.adjust(unitOfWork, 1, 2, BigDecimal.ONE.negate(),
             "ADJUSTMENT", "MANUAL", null, "Count correction", 1L);
 
@@ -52,6 +54,10 @@ class InventoryBusinessTest {
         IInventoryRepository repository=mock(IInventoryRepository.class);
         IUnitOfWork unitOfWork=mock(IUnitOfWork.class);
         InventoryBusiness business=new InventoryBusiness(repository);
+        org.mockito.Mockito.when(repository.findOrCreateBalance(unitOfWork,1,10))
+            .thenReturn(new StockBalance(1L,1,10,BigDecimal.TEN,0));
+        org.mockito.Mockito.when(repository.findOrCreateBalance(unitOfWork,2,10))
+            .thenReturn(new StockBalance(2L,2,10,BigDecimal.ZERO,0));
         business.transfer(unitOfWork,1,2,10,BigDecimal.valueOf(5),1L);
         verify(repository).adjust(unitOfWork,1,10,BigDecimal.valueOf(-5),"TRANSFER_OUT","TRANSFER",null,"Warehouse transfer",1L);
         verify(repository).adjust(unitOfWork,2,10,BigDecimal.valueOf(5),"TRANSFER_IN","TRANSFER",null,"Warehouse transfer",1L);

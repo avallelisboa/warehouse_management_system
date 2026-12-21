@@ -4,31 +4,37 @@ import {
   Stack, TextField,
 } from '@mui/material'
 import { useChangePasswordMutation } from '../identity/usersApi.js'
+import { useFeedback } from '../../shared/hooks/useFeedback.js'
+import { Feedback } from '../../shared/components/Feedback.jsx'
 
 export function ChangePasswordDialog({ open, onClose, user }) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [changePassword, state] = useChangePasswordMutation()
+  const feedback = useFeedback()
 
   const submit = async (event) => {
     event.preventDefault()
-    await changePassword({
+    const result = await feedback.run(() => changePassword({
       id: user.id,
       version: user.version ?? 0,
       currentPassword,
       newPassword,
-    })
+    }).unwrap())
+    if (!result) return
     setCurrentPassword('')
     setNewPassword('')
     onClose()
+    window.location.reload()
   }
 
   return (
-    <Dialog open={open} onClose={onClose}>
+    <Dialog open={open} onClose={user?.mustChangePassword ? undefined : onClose}>
       <form onSubmit={submit}>
         <DialogTitle>Change password</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1, minWidth: 360 }}>
+            <Feedback {...feedback} />
             <TextField
               label="Current password"
               type="password"
@@ -46,7 +52,7 @@ export function ChangePasswordDialog({ open, onClose, user }) {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          {!user?.mustChangePassword && <Button onClick={onClose}>Cancel</Button>}
           <Button type="submit" variant="contained" disabled={state.isLoading}>Change password</Button>
         </DialogActions>
       </form>

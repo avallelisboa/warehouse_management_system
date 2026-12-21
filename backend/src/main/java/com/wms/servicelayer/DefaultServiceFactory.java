@@ -51,7 +51,8 @@ public final class DefaultServiceFactory extends ServiceFactory {
         return new DefaultAuthenticationService(
             new AuthenticationBusiness(
                 dataAccessFactory.createUserRepository(),
-                dataAccessFactory.createMembershipRepository()),
+                dataAccessFactory.createMembershipRepository(),
+                dataAccessFactory.createCompanyRepository()),
             dataAccessFactory.createUnitOfWorkExecutor());
     }
 
@@ -68,13 +69,18 @@ public final class DefaultServiceFactory extends ServiceFactory {
     @Override
     public IOperationsService createOperationsService() {
         DataAccessFactory dataAccessFactory=DataAccessFactory.getInstance();
+        var authorization=new com.wms.business.identity.AuthorizationBusiness(dataAccessFactory.createUserRepository(),
+            dataAccessFactory.createMembershipRepository(),dataAccessFactory.createCompanyRepository());
         return new DefaultOperationsService(
             new WarehouseBusiness(dataAccessFactory.createWarehouseRepository()),
             new InventoryBusiness(dataAccessFactory.createInventoryRepository()),
             new TradingPartnerBusiness(dataAccessFactory.createTradingPartnerRepository()),
-            new PurchaseBusiness(dataAccessFactory.createPurchaseRepository(),dataAccessFactory.createInventoryRepository()),
-            new SalesBusiness(dataAccessFactory.createSalesRepository(),dataAccessFactory.createInventoryRepository()),
-            dataAccessFactory.createUnitOfWorkExecutor());
+            new PurchaseBusiness(dataAccessFactory.createPurchaseRepository(),new InventoryBusiness(dataAccessFactory.createInventoryRepository())),
+            new SalesBusiness(dataAccessFactory.createSalesRepository(),new InventoryBusiness(dataAccessFactory.createInventoryRepository())),
+            dataAccessFactory.createUnitOfWorkExecutor(),authorization,
+            new com.wms.business.operations.OperationAccessBusiness(authorization,dataAccessFactory.createWarehouseRepository(),
+                dataAccessFactory.createTradingPartnerRepository(),dataAccessFactory.createProductRepository(),
+                dataAccessFactory.createUnitOfMeasurementRepository()));
     }
 
     @Override

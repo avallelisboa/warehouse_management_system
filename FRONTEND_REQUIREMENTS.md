@@ -29,7 +29,7 @@ Approved hierarchy:
 - Operations
   - Inventory: Stock levels, Stock movements, Stock adjustments, Stock transfers
   - Purchasing: Purchase orders, Goods receipts
-  - Sales: Sales orders, Dispatches, Returns
+  - Sales: Sales orders, Dispatches (returns deferred)
 - Management
   - Catalog: Products, Categories
   - Resources: Warehouses, Suppliers, Customers
@@ -89,7 +89,7 @@ Catalog placeholders initially represent shared products, categories and units o
 
 ## Pending decisions
 
-Light/dark theme support, supported languages and i18n library, desktop/tablet/mobile scope, information density, responsive breakpoints, exact design tokens, accessibility acceptance criteria, preference persistence, detailed screen requirements and API contracts remain unconfirmed. Authentication uses the approved server-session strategy. Accessibility, keyboard navigation, responsive behavior, consistent errors and confirmations are proposed quality expectations; confirm detailed targets before implementation. Do not infer approval of previous form defaults.
+Routine screen, accessibility, responsive-layout and API decisions are delegated to the AI. Use an English, light-theme, responsive portfolio UI with accessible labeled controls, consistent errors and confirmations. Authentication uses the approved server-session strategy. Reservations, returns, advanced cross-company workflows and speculative preference/i18n systems are deferred. Explicit architecture and stack requirements remain unchanged.
 
 ## Frontend operational documentation
 

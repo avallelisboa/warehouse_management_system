@@ -4,6 +4,9 @@ import com.wms.business.identity.UserBusiness;
 import com.wms.business.transactions.IUnitOfWorkExecutor;
 
 public final class DefaultUserService implements IUserService {
+    @Override public void provisionAdministrator(String username,String email,String password)throws Exception {
+        unitOfWorkExecutor.execute(unit->{userBusiness.provisionAdministrator(unit,username,email,password);return null;});
+    }
     private final UserBusiness userBusiness;
     private final IUnitOfWorkExecutor unitOfWorkExecutor;
 

@@ -25,6 +25,10 @@ export const usersApi = baseApi.injectEndpoints({
     changePassword: build.mutation({
       query: ({ id, ...body }) => ({ url: `/users/${id}/password/change`, method: 'PATCH', body }),
     }),
+    resetPassword: build.mutation({
+      query: ({ id, ...body }) => ({ url: `/users/${id}/password/reset`, method: 'PATCH', body }),
+      invalidatesTags: ['Users'],
+    }),
   }),
 })
 
@@ -35,4 +39,5 @@ export const {
   useUpdateUserMutation,
   useDeactivateUserMutation,
   useChangePasswordMutation,
+  useResetPasswordMutation,
 } = usersApi

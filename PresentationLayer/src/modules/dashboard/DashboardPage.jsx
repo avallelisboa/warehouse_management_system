@@ -1,11 +1,28 @@
-import { Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Alert, Card, CardContent, Grid, Stack, Typography } from '@mui/material'
 import { useGetDashboardQuery } from '../operations/operationsApi.js'
+import { usePermissions } from '../../shared/hooks/usePermissions.js'
+import { RecordsTable } from '../../shared/components/RecordsTable.jsx'
 
-export function DashboardPage(){
- const {data,isLoading}=useGetDashboardQuery()
- if(isLoading)return <Typography>Loading dashboard...</Typography>
- const cards=[['Companies',data?.companyCount],['Warehouses',data?.warehouseCount],['Products',data?.productCount],['Stock quantity',data?.stockQuantity],['Purchases',data?.purchaseCount],['Sales',data?.salesCount]]
- return <Stack spacing={3}><Typography variant="h5">Dashboard</Typography><Grid container spacing={2}>{cards.map(([label,value])=><Grid key={label} size={{xs:12,sm:6,md:4}}><Card><CardContent><Typography color="text.secondary">{label}</Typography><Typography variant="h4">{value??0}</Typography></CardContent></Card></Grid>)}</Grid>
- <Stack direction={{xs:'column',md:'row'}} spacing={2}><Card sx={{flex:1}}><CardContent><Typography variant="h6">Low stock</Typography><Table size="small"><TableHead><TableRow><TableCell>SKU</TableCell><TableCell>Product</TableCell><TableCell>Quantity</TableCell><TableCell>Threshold</TableCell></TableRow></TableHead><TableBody>{data?.lowStock?.map(x=><TableRow key={x.productId}><TableCell>{x.sku}</TableCell><TableCell>{x.productName}</TableCell><TableCell>{x.quantity}</TableCell><TableCell>{x.threshold}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
- <Card sx={{flex:1}}><CardContent><Typography variant="h6">Recent movements</Typography><Table size="small"><TableHead><TableRow><TableCell>Type</TableCell><TableCell>Product</TableCell><TableCell>Quantity</TableCell></TableRow></TableHead><TableBody>{data?.recentMovements?.map(x=><TableRow key={x.id}><TableCell>{x.type}</TableCell><TableCell>{x.productId}</TableCell><TableCell>{x.quantity}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card></Stack></Stack>
+export function DashboardPage() {
+  const { companyId } = usePermissions()
+  const { data, isFetching, error } = useGetDashboardQuery(companyId, { skip: !companyId })
+  if (!companyId) return <Alert severity="info">Select a company to view its dashboard.</Alert>
+  if (error) return <Alert severity="error">Could not load the dashboard.</Alert>
+  const cards = [['Warehouses', data?.warehouseCount], ['Shared products', data?.productCount],
+    ['Suppliers', data?.supplierCount], ['Customers', data?.customerCount], ['Purchase orders', data?.purchaseCount], ['Sales orders', data?.salesCount]]
+  return <Stack spacing={3}>
+    <Typography variant="h5" component="h1">Dashboard</Typography>
+    <Grid container spacing={2}>{cards.map(([label, value]) => <Grid key={label} size={{ xs: 12, sm: 6, md: 4 }}>
+      <Card variant="outlined"><CardContent><Typography color="text.secondary">{label}</Typography><Typography variant="h4">{value ?? '—'}</Typography></CardContent></Card>
+    </Grid>)}</Grid>
+    <Typography variant="h6">Low-stock balances</Typography>
+    <RecordsTable rows={data?.lowStock?.map((row, index) => ({ ...row, id: index }))} loading={isFetching} columns={[
+      { key: 'sku', label: 'SKU' }, { key: 'productName', label: 'Product' }, { key: 'quantity', label: 'Quantity' }, { key: 'threshold', label: 'Threshold' },
+    ]} />
+    <Typography variant="h6">Recent movements</Typography>
+    <RecordsTable rows={data?.recentMovements} loading={isFetching} columns={[
+      { key: 'type', label: 'Type' }, { key: 'productId', label: 'Product ID' }, { key: 'quantity', label: 'Signed quantity' },
+      { key: 'createdAt', label: 'Date', render: (row) => new Date(row.createdAt).toLocaleString() },
+    ]} />
+  </Stack>
 }

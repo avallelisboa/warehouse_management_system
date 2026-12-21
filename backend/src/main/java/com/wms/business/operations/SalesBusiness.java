@@ -10,20 +10,20 @@ import com.wms.business.errors.ConcurrencyException;
 import com.wms.business.errors.ConflictException;
 import com.wms.business.errors.NotFoundException;
 import com.wms.business.repositories.ISalesRepository;
-import com.wms.business.repositories.IInventoryRepository;
 import com.wms.business.transactions.IUnitOfWork;
 
 public final class SalesBusiness {
     private final ISalesRepository repository;
-    private final IInventoryRepository inventoryRepository;
+    private final InventoryBusiness inventory;
 
-    public SalesBusiness(ISalesRepository repository, IInventoryRepository inventoryRepository) {
+    public SalesBusiness(ISalesRepository repository, InventoryBusiness inventory) {
         this.repository = Objects.requireNonNull(repository);
-        this.inventoryRepository = Objects.requireNonNull(inventoryRepository);
+        this.inventory = Objects.requireNonNull(inventory);
     }
 
     public SalesOrder create(IUnitOfWork unit, long companyId, long customerId,
                              String orderNumber, List<SalesOrderLine> lines) {
+        orderNumber=OperationValues.required(orderNumber,"Order number",64);
         if (lines == null || lines.isEmpty()) {
             throw new IllegalArgumentException("Sales order requires lines");
         }
@@ -54,8 +54,8 @@ public final class SalesBusiness {
         for (SalesDispatchLine dispatch : dispatchLines) {
             SalesOrderLine updated = repository.dispatchLine(unit, dispatch.lineId(), dispatch.quantity());
             updatedLines.put(updated.id(), updated);
-            inventoryRepository.adjust(unit, locationId, updated.productId(), dispatch.quantity().negate(),
-                "DISPATCH", "SALES", id, "Sales dispatch", actorId);
+            inventory.dispatch(unit, locationId, updated.productId(), dispatch.quantity(),
+                "SALES", id, "Sales dispatch", actorId);
         }
         List<SalesOrderLine> lines = order.lines().stream()
             .map(line -> updatedLines.getOrDefault(line.id(), line)).toList();
@@ -95,6 +95,9 @@ public final class SalesBusiness {
         }
         if (status == null || !List.of("DRAFT", "CONFIRMED", "CANCELLED").contains(status)) {
             throw new IllegalArgumentException("Invalid sales status");
+        }
+        if (order.lines().stream().anyMatch(line -> line.dispatchedQuantity().signum() > 0)) {
+            throw new ConflictException("A partially dispatched order cannot change status manually");
         }
         return saveStatus(unit, order, status, order.lines());
     }

@@ -25,7 +25,7 @@ public class CatalogController {
     public record ProductUpdateRequest(long version,Long categoryId,@jakarta.validation.constraints.NotNull Long unitId,@NotBlank String sku,@NotBlank String name,String description,boolean active,BigDecimal lowStockThreshold){}
 
     @GetMapping("/categories") public Object categories(@RequestParam(required=false)Boolean active)throws Exception{return catalogService.listCategories(active);}
-    @PostMapping("/categories") @PreAuthorize("hasAnyRole('SYSTEM_ADMIN','USER')") public Object createCategory(@RequestBody CategoryCreateRequest request,@AuthenticationPrincipal IdentityPrincipal actor)throws Exception{return catalogService.createCategory(new CatalogCommands.CategoryCreate(request.parentId(),request.code(),request.name()),actor.getUserId());}
+    @PostMapping("/categories") @PreAuthorize("hasRole('SYSTEM_ADMIN')") public Object createCategory(@RequestBody CategoryCreateRequest request,@AuthenticationPrincipal IdentityPrincipal actor)throws Exception{return catalogService.createCategory(new CatalogCommands.CategoryCreate(request.parentId(),request.code(),request.name()),actor.getUserId());}
     @PutMapping("/categories/{id}") @PreAuthorize("hasRole('SYSTEM_ADMIN')") public Object updateCategory(@PathVariable long id,@RequestBody CategoryUpdateRequest request,@AuthenticationPrincipal IdentityPrincipal actor)throws Exception{return catalogService.updateCategory(id,new CatalogCommands.CategoryUpdate(request.version(),request.parentId(),request.code(),request.name(),request.active()),actor.getUserId());}
 
     @GetMapping("/units") public Object units(@RequestParam(required=false)Boolean active)throws Exception{return catalogService.listUnits(active);}

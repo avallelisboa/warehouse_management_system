@@ -11,7 +11,9 @@ A full-stack inventory and warehouse management application using a Java/Spring 
 - React 19.3.1, Vite 8.4.4 and Vitest 4.1.12.
 - Redux Toolkit 2.16.0, React Router 7.18.8 and MUI 9.6.0.
 
-## Implemented Modules
+## Current Implementation
+
+The portfolio is **not complete**. The repository contains the modules below, but operational company authorization, workflow UI integration and acceptance coverage remain incomplete. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for verified progress and blockers. Existing implementation is not approval of policies explicitly left pending in the binding documents.
 
 - Company and identity management.
 - Catalog categories, units, products and barcodes.
@@ -33,7 +35,7 @@ A full-stack inventory and warehouse management application using a Java/Spring 
 - React 19, Vite, Redux Toolkit, RTK Query, React Router, MUI and Sass shell.
 - Approved three-primary-navigation placeholder layout.
 
-The portfolio application includes company, identity, catalog, warehouse, inventory, purchasing, sales and dashboard workflows. Production deployment hardening remains outside the portfolio scope.
+The portfolio application contains company, identity, catalog, warehouse, inventory, purchasing, sales and dashboard code. Production deployment remains pending.
 
 ## Multi-Company Application Model
 
@@ -69,7 +71,7 @@ Provisioning runs only when the application has no users. The initial administra
 
 ## Demo Data
 
-Docker migrations seed two companies, three categories, units of measurement, four products, one warehouse, one location, stock balances, one supplier and one customer.
+Flyway migration V4 seeds two companies, three categories, three units of measurement, four products, two warehouses, two locations, stock balances, one supplier and one customer. This migration runs on every fresh database, including databases initialized outside Docker.
 
 The initial administrator is not committed to the repository. Supply environment variables when starting:
 
@@ -82,6 +84,7 @@ INITIAL_ADMIN_PASSWORD=<at-least-12-characters>
 ## Prerequisites
 
 - Java 25.
+- Set `JAVA_HOME` to your Java 25 JDK directory if it is not already configured.
 - Docker with Docker Compose.
 - Node.js 25 or a compatible supported Node.js release.
 - npm 11 or a compatible npm release.
@@ -141,7 +144,7 @@ docker compose down
 
 PostgreSQL data is retained in the `warehouse_postgres_data` Docker volume.
 
-Flyway runs during DataAccessFactory initialization. No application migration or domain schema exists in Phase 1.
+Flyway runs during DataAccessFactory initialization, before Hibernate schema validation. Migrations V1–V5 create identity, catalog and operations tables, insert demonstration data, and align unit precision metadata. Do not edit applied migrations.
 
 ## Backend Startup
 
@@ -152,7 +155,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-The actuator health endpoint is exposed at `/actuator/health`.
+The backend defaults to `http://localhost:8080`; health is exposed at `http://localhost:8080/actuator/health`. Stop the foreground process with Ctrl+C; restart with the same command.
+
+Set the three `INITIAL_ADMIN_*` variables in the backend process environment for first-user provisioning. They default to empty and must be supplied for an empty user database. `SESSION_COOKIE_SECURE` defaults to `false` for local HTTP; `true` requires HTTPS. Database variables are optional locally because the defaults match Compose. Files named `.env` are examples for configuration; Spring Boot does not automatically load them as shell environment variables.
 
 ## Frontend Setup
 
@@ -160,11 +165,11 @@ From the repository root:
 
 ```bash
 cd PresentationLayer
-npm install
+npm ci
 npm run dev
 ```
 
-The Vite development server URL is reported by Vite, normally `http://localhost:5173`.
+The Vite development server uses `http://localhost:5173` and fails if that port is occupied. Its `/api` development proxy forwards to `http://localhost:8080`, so start both backend and frontend. Stop either foreground process with Ctrl+C and repeat its startup command to restart.
 
 Frontend environment configuration:
 
@@ -173,6 +178,8 @@ VITE_API_BASE_URL=/api
 ```
 
 A safe example is provided in `PresentationLayer/.env.example`.
+
+`VITE_API_BASE_URL` is optional and defaults to `/api`. Frontend configuration is public: never put credentials in `VITE_*` variables.
 
 ## Verification
 
@@ -183,6 +190,14 @@ cd backend
 ./mvnw test
 ./mvnw package
 ```
+
+To include PostgreSQL integration tests, enable Docker and run from `backend/`:
+
+```bash
+WMS_POSTGRES_TESTS=true ./mvnw package
+```
+
+These tests create and remove a disposable PostgreSQL 18 container, apply V1–V5, and exercise real business objects and persistence. They do not use the Compose database. Without `WMS_POSTGRES_TESTS=true`, the four integration tests are skipped. The integration tests verify partial receipt/dispatch, aggregate version changes and atomic rollback on conflicting fulfillment.
 
 Frontend:
 
@@ -212,14 +227,15 @@ docker compose config
 
 Deployment configuration is pending. No production target or deployment procedure is approved.
 
-## Phase 2 Plan
+- Backend build artifact: `backend/target/warehouse-management-0.0.1-SNAPSHOT.jar`.
+- Frontend build artifacts: `PresentationLayer/dist/`.
+- The packaged backend can be started locally from the root with `java -jar backend/target/warehouse-management-0.0.1-SNAPSHOT.jar`, using the same environment and PostgreSQL prerequisites. Packaging is verified; this launch command was not exercised in the current review.
+- Production hosting must provide React Router history fallback and `/api` routing; the Vite development proxy is not part of the production build.
+- Production secrets, HTTPS, migration rollout, backup/restore and rollback procedures remain pending. The current migrations include demo data; production seed selection has not been approved.
 
-1. **Phase 2.1: Company and identity management** - authorized.
-2. **Phase 2.2: Catalog reference data** - deferred.
-3. **Phase 2.3: Product management** - deferred.
-4. **Phase 2.4: Integration, verification and acceptance** - deferred.
+## Authorized Development Scope
 
-Warehouse management, inventory, purchasing, sales, product variants and operational reporting remain outside this plan.
+Company and identity management, shared catalog, warehouses, inventory, purchasing, sales, dashboard/reporting and demonstration data are authorized. Functional completion and acceptance remain in progress. Product variants, unit conversions and complex approval workflows remain excluded. Detailed policies explicitly marked pending in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) still require an approved decision.
 
 ## Implemented Functional Scope
 
@@ -230,13 +246,26 @@ Warehouse management, inventory, purchasing, sales, product variants and operati
 - Suppliers, customers, purchase orders and sales orders.
 - Dashboard summaries and low-stock/movement views.
 
-Warehouse, purchasing and sales frontend screens are available as operational management surfaces. Advanced variants, unit conversions and complex approval workflows are intentionally excluded.
+Warehouse, purchasing and sales frontend screens currently provide basic listing and creation. Receipt and dispatch endpoints exist, but order fulfillment actions are not connected to the UI.
+
+Receipt/dispatch quantities must be positive. Signed stock adjustments remain supported. Fulfillment validates all requested lines against the selected order before mutation, rejects duplicates and excess quantities, and marks an order complete only when all its quantities are fulfilled. Closed orders reject fulfillment; completed status cannot be assigned through the generic status endpoint. Partial fulfillment advances the aggregate version even when its status is unchanged.
 
 ## Known Limitations
 
 - Advanced product variants, unit conversions and complex approval workflows are intentionally excluded.
 - Placeholder frontend routes do not call the backend.
-- Repository and optimistic concurrency contracts are pending their corresponding approved repositories.
-- PostgreSQL startup, Flyway initialization and actuator health were verified during local Phase 1 testing.
-- Authentication, authorization and API contracts are implemented for Phase 2.1; production deployment hardening remains pending.
-- The initial Vitest 4.1.0 dependency audit reported 2 moderate findings. Vitest was updated to 4.1.12; the current npm audit reports zero vulnerabilities.
+- Company membership and cross-company policy enforcement are incomplete in operational endpoints. Authentication alone currently permits several operational reads and writes.
+- Reservations and returns are not implemented; detailed policies remain unapproved.
+- Reports navigation, several management routes, lifecycle actions, server-side table controls and consistent operational form feedback remain incomplete.
+- Business-layer ownership checks and the placement of stock rules in DataAccessLayer still need correction against the approved architecture.
+- PostgreSQL V1–V5 migration and order-fulfillment persistence tests passed in this review. Full HTTP/browser acceptance and production deployment were not verified.
+- Frontend production build passes with a bundle-size warning.
+
+## Troubleshooting
+
+- `JAVA_HOME ... not defined correctly`: point it at a Java 25 JDK, then rerun the Maven Wrapper command.
+- API connection failure in development: ensure the backend is running on port 8080 and Vite on 5173. The default relative `/api` URL uses Vite's development proxy.
+- Cannot authenticate on local HTTP: leave `SESSION_COOKIE_SECURE=false`; secure cookies require HTTPS.
+- Database connection failure: check `docker compose ps`, port 5432 availability and that backend database variables match Compose.
+- Integration tests skipped: set `WMS_POSTGRES_TESTS=true` and ensure Docker is accessible.
+- Configuration or deployment questions: consult the binding documents and pending decisions in `PROJECT_STATUS.md`; no production deployment procedure has been verified.

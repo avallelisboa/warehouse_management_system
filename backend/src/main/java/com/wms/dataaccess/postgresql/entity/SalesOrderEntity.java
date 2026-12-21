@@ -1,3 +1,47 @@
 package com.wms.dataaccess.postgresql.entity;
 import java.time.Instant;import jakarta.persistence.*;
-@Entity @Table(name="sales_orders") public class SalesOrderEntity {@Id @GeneratedValue(strategy=GenerationType.IDENTITY)private Long id;@Column(name="company_id",nullable=false)private long companyId;@Column(name="customer_id",nullable=false)private long customerId;@Column(name="order_number",nullable=false)private String orderNumber;@Column(nullable=false)private String status="DRAFT";@Version private long version;@Column(name="created_at",nullable=false)private Instant createdAt=Instant.now();@Column(name="updated_at",nullable=false)private Instant updatedAt=Instant.now();protected SalesOrderEntity(){}public SalesOrderEntity(long companyId,long customerId,String orderNumber){this.companyId=companyId;this.customerId=customerId;this.orderNumber=orderNumber;}public Long getId(){return id;}public long getCompanyId(){return companyId;}public long getCustomerId(){return customerId;}public String getOrderNumber(){return orderNumber;}public String getStatus(){return status;}public void setStatus(String status){this.status=status;}public long getVersion(){return version;}public Instant getCreatedAt(){return createdAt;}public Instant getUpdatedAt(){return updatedAt;}}
+@Entity
+@Table(name = "sales_orders")
+public class SalesOrderEntity {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "company_id", nullable = false)
+    private long companyId;
+    @Column(name = "customer_id", nullable = false)
+    private long customerId;
+    @Column(name = "order_number", nullable = false)
+    private String orderNumber;
+    @Column(nullable = false)
+    private String status = "DRAFT";
+    @Version
+    private long version;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    protected SalesOrderEntity() {}
+
+    public SalesOrderEntity(long companyId, long customerId, String orderNumber) {
+        this.companyId = companyId;
+        this.customerId = customerId;
+        this.orderNumber = orderNumber;
+    }
+
+    public Long getId() { return id; }
+    public long getCompanyId() { return companyId; }
+    public long getCustomerId() { return customerId; }
+    public String getOrderNumber() { return orderNumber; }
+    public String getStatus() { return status; }
+
+    public void setStatus(String status) {
+        this.status = status;
+        // Partial dispatches retain their status but must still advance the aggregate version.
+        Instant now = Instant.now();
+        updatedAt = now.isAfter(updatedAt) ? now : updatedAt.plusNanos(1);
+    }
+
+    public long getVersion() { return version; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

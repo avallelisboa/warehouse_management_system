@@ -17,11 +17,11 @@ public final class OperationCommands {
     public record PurchaseLine(long productId,BigDecimal orderedQuantity){}
     public record PurchaseCreate(long companyId,long supplierId,String orderNumber,List<PurchaseLine> lines){}
     public record PurchaseStatus(long version,String status){}
-    public record PurchaseReceive(long locationId,List<PurchaseReceiveLine> lines){}
+    public record PurchaseReceive(long version,long locationId,List<PurchaseReceiveLine> lines){}
     public record PurchaseReceiveLine(long lineId,BigDecimal quantity){}
     public record SalesLine(long productId,BigDecimal quantity){}
     public record SalesCreate(long companyId,long customerId,String orderNumber,List<SalesLine> lines){}
     public record SalesStatus(long version,String status){}
-    public record SalesDispatch(long locationId,List<SalesDispatchLine> lines){}
+    public record SalesDispatch(long version,long locationId,List<SalesDispatchLine> lines){}
     public record SalesDispatchLine(long lineId,BigDecimal quantity){}
 }

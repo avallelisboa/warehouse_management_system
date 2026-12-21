@@ -35,6 +35,10 @@ public final class InventoryBusiness {
         if (delta == null || delta.signum() == 0) {
             throw new IllegalArgumentException("Quantity must not be zero");
         }
+        StockBalance balance = repository.findOrCreateBalance(unit, locationId, productId);
+        if (balance.quantity().add(delta).signum() < 0) {
+            throw new IllegalArgumentException("Insufficient stock");
+        }
         return repository.adjust(unit, locationId, productId, delta, type,
             referenceType, referenceId, note, actorId);
     }
@@ -51,12 +55,24 @@ public final class InventoryBusiness {
         return repository.dashboard(unit);
     }
 
+    public List<StockMovement> movements(IUnitOfWork unit, Long companyId, int limit) {
+        return repository.movements(unit, companyId, limit);
+    }
+
+    public DashboardSummary dashboard(IUnitOfWork unit, Long companyId) {
+        return repository.dashboard(unit, companyId);
+    }
+
     public void transfer(IUnitOfWork unit, long fromLocation, long toLocation,
                          long productId, BigDecimal quantity, Long actorId) {
         requirePositiveQuantity(quantity);
-        repository.adjust(unit, fromLocation, productId, quantity.negate(),
+        if (fromLocation == toLocation) throw new IllegalArgumentException("Choose different locations");
+        // Consistent lock order prevents opposite transfers from deadlocking.
+        repository.findOrCreateBalance(unit, Math.min(fromLocation, toLocation), productId);
+        repository.findOrCreateBalance(unit, Math.max(fromLocation, toLocation), productId);
+        adjust(unit, fromLocation, productId, quantity.negate(),
             "TRANSFER_OUT", "TRANSFER", null, "Warehouse transfer", actorId);
-        repository.adjust(unit, toLocation, productId, quantity,
+        adjust(unit, toLocation, productId, quantity,
             "TRANSFER_IN", "TRANSFER", null, "Warehouse transfer", actorId);
     }
 

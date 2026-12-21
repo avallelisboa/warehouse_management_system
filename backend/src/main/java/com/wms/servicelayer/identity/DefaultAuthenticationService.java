@@ -14,6 +14,18 @@ public final class DefaultAuthenticationService implements IAuthenticationServic
     }
 
     @Override
+    public LoginIdentity lookup(String username)throws Exception {
+        return unitOfWorkExecutor.execute(unit->{
+            var session=authenticationBusiness.lookup(unit,username);
+            var user=session.user();
+            var authorities=new java.util.ArrayList<String>();
+            authorities.add("ROLE_"+user.systemRole().name());
+            session.memberships().forEach(m->authorities.add("COMPANY_"+m.companyId()+"_"+m.role().name()));
+            return new LoginIdentity(user.id(),user.username(),user.passwordHash(),user.mustChangePassword(),authorities);
+        });
+    }
+
+    @Override
     public IdentityResponses.AuthenticationResponse current(long userId) throws Exception {
         return unitOfWorkExecutor.execute(unitOfWork -> {
             var session = authenticationBusiness.current(unitOfWork, userId);

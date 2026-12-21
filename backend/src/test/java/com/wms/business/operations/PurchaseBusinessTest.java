@@ -21,7 +21,7 @@ class PurchaseBusinessTest {
         IUnitOfWork unitOfWork=mock(IUnitOfWork.class);
         PurchaseOrder order=new PurchaseOrder(1L,1L,1L,"PO-1","RECEIVED",0,null,null,List.of());
         when(purchaseRepository.findPurchaseById(unitOfWork,1L)).thenReturn(Optional.of(order));
-        PurchaseBusiness business=new PurchaseBusiness(purchaseRepository,inventoryRepository);
+        PurchaseBusiness business=new PurchaseBusiness(purchaseRepository,new InventoryBusiness(inventoryRepository));
         assertThrows(ConflictException.class,()->business.receive(unitOfWork,1L,0,1,List.of(new PurchaseReceiveLine(1L,BigDecimal.ONE)),1L));
     }
 }

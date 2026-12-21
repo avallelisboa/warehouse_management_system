@@ -6,5 +6,5 @@ import { store } from '../../app/store.js'
 import { OperationsPage } from './OperationsPage.jsx'
 
 describe('operations page',()=>{
- it('renders the operations tab set',()=>{render(<Provider store={store}><MemoryRouter><OperationsPage/></MemoryRouter></Provider>);expect(screen.getByText('Operations')).toBeInTheDocument();expect(screen.getByText('Warehouses')).toBeInTheDocument();expect(screen.getByText('Inventory')).toBeInTheDocument();})
+ it('renders resources and requests an explicit company selection',()=>{render(<Provider store={store}><MemoryRouter><OperationsPage/></MemoryRouter></Provider>);expect(screen.getByText('Resources')).toBeInTheDocument();expect(screen.getByText('Warehouses')).toBeInTheDocument();expect(screen.getByText('Select a company to continue.')).toBeInTheDocument();})
 })

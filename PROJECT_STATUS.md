@@ -3,13 +3,49 @@
 - Last updated: 2026-12-20
 - Project: Inventory and Warehouse Management System
 - Architecture: five-layer Modular Layered Architecture
-- Phase: 2.1, Company and Identity Management
-- Authorization: Phase 2.1 explicitly approved
-- Implementation state: Complete portfolio implementation; verification complete
+- Phase: autonomous portfolio implementation and correctness review
+- Authorization: Phase 2.1 and subsequent portfolio modules authorized, subject to binding policy constraints
+- Implementation state: incomplete; business-policy decisions and functional integration remain outstanding
 - Foundation baseline: Phase 1 accepted at commit/tag v0.1.0-foundation
 
-- Phase 2.1 implementation is complete. Autonomous completion has been authorized for catalog, warehouses, inventory, purchasing, sales, reporting and demonstration data.
-- Catalog, warehouses, inventory, purchasing, sales and reporting are completed under the autonomous completion authorization.
+- Existing uncommitted identity, catalog, warehouse, inventory, purchasing, sales, reporting and demonstration-data work was preserved.
+- Earlier statements that the complete portfolio was implemented and verified were contradicted by code inspection. Passing the current tests does not establish full acceptance.
+
+## Current Review: 2026-12-20
+
+### Completed in this continuation
+
+- Read the binding documents and inspected tracked and untracked implementation.
+- Rejected null, zero and negative receipt/dispatch quantities before storage calls; retained signed adjustments.
+- Validated all fulfillment lines before mutation: ownership by the requested order, unique line IDs, positive quantities and outstanding-quantity bounds.
+- Rejected stale aggregate versions and fulfillment of closed orders.
+- Prevented assigning fulfilled statuses through generic status updates.
+- Kept partially fulfilled orders open until every line is complete.
+- Made order persistence advance its optimistic version on partial fulfillment even when status stays unchanged.
+- Documented aggregate save/transaction guarantees in purchase and sales repository contracts.
+- Added 11 business regression tests and four real PostgreSQL integration tests for partial fulfillment and rollback of line, stock and movement changes after an interleaved transaction conflict.
+- Added the missing Vite `/api` development proxy to the backend at port 8080.
+- Updated README setup, integration verification, current limitations and build/deployment documentation.
+
+### Remaining work and essential policy blockers
+
+The autonomous authorization does not override the explicit prohibition on inventing pending domain policies in `PROJECT_CONTEXT.md` and `AGENTS.md`. Completion requires decisions on:
+
+1. Operational permissions for OWNER, ADMIN, MEMBER and VIEWER; company visibility, membership revocation and authorized cross-company operations/reporting.
+2. Reservation lifecycle and available-stock semantics; returns eligibility, quantities, destination and audit behavior.
+3. Receipt/dispatch confirmation requirements, partial-fulfillment cancellation, transfer lifecycle, quantity precision and costing.
+
+Current code has operational company-access gaps: several endpoints admit any authenticated user, and the operations service does not enforce membership. Parent-company compatibility is not consistently validated for partners, orders and locations. These are existing defects, not approved policies or production-ready behavior.
+
+Routine implementation still needed after policy resolution:
+
+- Connect receipt/dispatch and lifecycle UI actions; replace report and management placeholders.
+- Complete navigation, permission-aware controls, operational forms, error feedback, pagination and selection/cache behavior.
+- Implement reservations and returns under approved rules.
+- Move authoritative stock/domain rules out of persistence, narrow the oversized operations units, and review architecture tests and API contracts.
+- Add security, API, repository concurrency and browser acceptance coverage across companies.
+
+No complete-portfolio acceptance or production readiness is claimed.
 
 ## Approved Application Model
 
@@ -31,7 +67,7 @@
 - `README.md`
 - `opencode.json`
 
-## Phase 2.1 Implemented Scope
+## Existing Phase 2.1 Implementation (full acceptance not reverified)
 
 - Company creation, modification, listing, details and deactivation.
 - Application-wide user creation, modification, listing, details and deactivation.
@@ -95,19 +131,7 @@ Remaining optional or deferred:
 
 - Dependency convergence review remains an optional hardening task.
 
-Deferred to a later authorized phase:
-
-- Phase 2.2 catalog reference data and later subphases.
-- Company and membership implementation.
-- Shared catalog implementation.
-- Warehouse and company ownership implementation.
-- Repository and optimistic concurrency implementation.
-- Domain entities and database schemas.
-- Business workflows and functional vertical slices.
-- Authentication, authorization and API contracts.
-- Production deployment.
-
-The portfolio functional scope has been implemented. Production hardening and deployment remain pending.
+The former foundation deferrals have substantial implementation in the working tree. The current review above identifies remaining work. Production hardening and deployment remain pending.
 
 ## Verified Versions
 
@@ -141,22 +165,22 @@ Infrastructure:
 - PostgreSQL Docker image 18-alpine, running PostgreSQL 18.7 during smoke testing.
 - Docker Compose v2.40.3-desktop.1.
 
-## Verification Status
+## Verification Status — Current Review
 
 Backend:
 
 - Maven dependency resolution: passed.
 - Backend compilation: passed.
-- Backend test suite: 36 tests passed, 0 failures, 0 errors.
+- Backend test suite with PostgreSQL integration enabled: 51 tests passed, 0 failures, 0 errors, 0 skipped.
 - Maven package build: passed and produced a re-packaged Spring Boot JAR.
 - ArchUnit: 8 rules passed.
-- Live PostgreSQL startup and Flyway initialization: passed with 0 migrations.
-- Actuator health: returned `{"status":"UP"}`.
+- Disposable PostgreSQL 18.7 startup, Hibernate validation and all five Flyway migrations passed in integration tests.
+- HTTP health/login and full browser flows were not rerun in this continuation.
 
 Frontend:
 
 - ESLint: passed.
-- Vitest: 1 test passed, including collapsible navigation behavior.
+- Vitest: 2 tests passed (shell navigation and operations rendering).
 - Vite production build: passed.
 - Build reports a bundle-size warning for further code-splitting, not a build failure.
 
@@ -173,7 +197,9 @@ Tools:
 
 Phase 1 is accepted at commit `5eb8242` with tag `v0.1.0-foundation`. Autonomous completion authorization covers the remaining portfolio modules implemented here.
 
-## 13-Review-Finding Resolution
+## Historical Foundation Review
+
+These are the prior foundation review notes, not a renewed acceptance of the expanded portfolio. In particular, the current desktop drawer and expanded navigation require review, and the dependency audit was not rerun in this continuation.
 
 1. **Shutdown permanent partial-close state:** Resolved. EMF and Hikari closure are tracked independently; successful resources remain closed and failed resources remain retryable.
 2. **Partial startup cleanup:** Resolved. The factory bean and independently acquired EMF/DataSource are cleaned with failures preserved.
@@ -224,36 +250,34 @@ Primary implementation areas:
 - `PROJECT_STATUS.md`
 - Binding project documents updated for approved foundation decisions.
 
-## New or Modified Automated Tests
+## Automated Tests
 
-- 25 backend tests total.
-- 8 ArchUnit rules.
+- 51 backend tests with `WMS_POSTGRES_TESTS=true`, including 8 ArchUnit rules and four PostgreSQL integration tests.
 - Unit-of-work commit, rollback, close, initialization and Error-preservation tests.
 - Admission/shutdown concurrency and exactly-once release tests.
 - Partial resource-close, timeout and interruption tests.
 - Explicit provider and repeated factory initialization tests.
-- Frontend navigation shell test.
+- Frontend navigation shell and operations rendering tests.
+- Inventory quantity regression tests and order-line ownership, prevalidation, duplicate-line, quantity, status and version tests.
+- PostgreSQL successive partial/full receipt/dispatch and conflicting-transaction rollback tests.
 
 ## Actual Verification Commands and Results
 
 ```bash
 cd backend
-./mvnw test
-./mvnw package
-./mvnw spring-boot:run
+JAVA_HOME=/home/andrew/.cache/jdks/jdk-25.0.5.1+2 WMS_POSTGRES_TESTS=true ./mvnw package
 ```
 
-Results: backend test/package verification is rerun for final counts; PostgreSQL migration smoke passed through v5 and demo data, authenticated `/api/auth/me`, catalog and dashboard endpoints passed; actuator health returned `{"status":"UP"}`.
+Results: 51 tests passed, no failures/errors/skips; executable JAR produced. Integration tests used disposable PostgreSQL with V1–V5 and demo data; containers and factory resources were closed afterward. The initial plain `./mvnw test` failed because `JAVA_HOME` was invalid; the existing cached Java 25 JDK resolved this environment issue. Regression tests were run before the fixes and exposed nine failing test cases, then passed after implementation.
 
 ```bash
 cd PresentationLayer
 npm run lint
 npm run test
 npm run build
-npm audit
 ```
 
-Results: lint passed; 1 test passed; production build passed; npm audit reported zero vulnerabilities.
+Results: lint passed; 2 tests passed; production build passed with a bundle-size warning. Dependency audit was not rerun. See README for portable JDK setup and integration commands.
 
 ```bash
 docker compose config
@@ -261,9 +285,9 @@ docker compose up -d postgres
 docker compose down
 ```
 
-Results: Compose configuration validated; PostgreSQL started and was stopped after verification.
+Historical result from the earlier continuation: Compose configuration validated and PostgreSQL was started/stopped. This continuation used Testcontainers instead of changing the Compose database.
 
-## Implemented Functional Modules
+## Existing Functional Modules (not complete acceptance)
 
 - Company and identity management.
 - Shared category, unit of measurement and product catalog.
@@ -277,13 +301,13 @@ Results: Compose configuration validated; PostgreSQL started and was stopped aft
 
 ## Known Limits
 
-- Repository creation/update/optimistic locking semantics remain to be implemented with an approved repository vertical slice.
-- Docker Compose startup and PostgreSQL integration passed during prior startup verification.
-- Frontend operational screens cover catalog, warehouses, inventory, purchasing, sales and partners.
-- Production authentication hardening and deployment approval remain pending; Phase 2.1 API and authorization behavior are implemented.
-- The initial npm audit reported 2 moderate Vitest findings. Vitest was updated to 4.1.12 and the final npm audit reports zero vulnerabilities.
+- The current review lists functional, authorization and policy gaps.
+- Frontend operational screens provide basic listing/creation; they do not complete all workflows.
+- The PostgreSQL integration suite covers order fulfillment only, not complete application acceptance.
+- Production authentication hardening and deployment approval remain pending.
+- Prior dependency audit results are historical; no current audit claim is made.
 
-## Phase 2.1 Verification
+## Historical Phase 2.1 Smoke Verification
 
 - V1 Phase 2 identity migration applied successfully.
 - Initial administrator provisioning and environment-only credentials verified.
@@ -296,8 +320,9 @@ Results: Compose configuration validated; PostgreSQL started and was stopped aft
 
 ## Completion State
 
-- The complete portfolio functional scope has been implemented and verified. Local infrastructure is stopped. Production deployment and advanced variants/conversions/approval workflows are outside scope.
+- Portfolio implementation remains incomplete. Current fixes and automated verification passed; policy decisions and the listed functional/security work remain.
+- Testcontainers resources started by this continuation were stopped. Production deployment and advanced variants/conversions/approval workflows remain outside scope.
 
 ## Formal Completion Recommendation
 
-Phase 1 is accepted at tag `v0.1.0-foundation`. The complete portfolio scope is implemented; remaining work is limited to final verification and documentation.
+Phase 1 remains accepted at tag `v0.1.0-foundation`. Do not accept the full portfolio until the listed policy, authorization, functional and acceptance gaps are resolved.

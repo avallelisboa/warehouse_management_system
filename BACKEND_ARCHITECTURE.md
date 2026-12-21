@@ -161,7 +161,7 @@ Provider enums and concrete persistence factory implementation are omitted inten
 
 ## Pending technical decisions
 
-Phase 2.1 uses Spring Security cookie sessions, CSRF protection, BCrypt passwords and server-authoritative authorization. Deployment secrets and production session hardening remain pending deployment approval. Repository creation and update semantics are defined only when corresponding repositories are implemented. The example deliberately does not pretend to solve these issues. Manually constructed objects do not automatically receive Spring transactional proxies; establish an explicit transaction strategy before stock-changing operations. Do not weaken singleton guards or add hidden reset mechanisms without approval.
+The application uses Spring Security cookie sessions, CSRF protection, BCrypt passwords and server-authoritative authorization. Routine repository, concurrency and API decisions are delegated to the AI under PROJECT_CONTEXT.md. Stock changes use the approved executor-owned unit of work, not Spring transaction proxies. Explicit actor IDs and company relationships drive business authorization; no hidden company context is permitted. Deployment secrets and production session hardening remain pending deployment approval. Do not weaken singleton guards or add hidden reset mechanisms.
 
 ## Backend operational documentation
 
