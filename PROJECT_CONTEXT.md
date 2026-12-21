@@ -102,6 +102,8 @@ Warehouse, inventory, purchasing, sales and reporting are outside earlier subpha
 
 The project uses Java 25 LTS, Maven, Spring Boot 4.x, PostgreSQL, JPA/Hibernate and Flyway. Versions are selected from mutually compatible stable dependency baselines and are documented in the implementation status and README.
 
+The owner requested a beginner-friendly local demonstration setup with public demo credentials included in Docker Compose. Compose runs PostgreSQL, the backend and the existing Vite frontend together; no host Java/Node installation or manual credential exports are needed for this workflow. Initial password change and existing-account preservation still apply. This local demo does not establish a production deployment target.
+
 ## Pending decisions
 
 Routine functional policies and API contracts are delegated to the AI under the approved release rules. Production deployment target, secrets and production hardening remain pending; alternative storage providers are excluded until required. Explicit architecture requirements remain binding.

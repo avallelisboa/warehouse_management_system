@@ -98,7 +98,7 @@ Applied migrations were preserved; corrections use new migrations.
 
 ## Documentation
 
-README now covers current functionality, permission/integrity rules, stack, repository structure, configuration, local startup, administrator provisioning, migrations, a demo walkthrough, backend/frontend/browser verification, artifacts, troubleshooting and production-deployment limitations.
+README is the concise entry point: requirements, Docker installation by operating system, easy demo startup/login, container management, troubleshooting and links to project requirements. `docs/DEVELOPMENT.md` covers development-tool installation, Bash/PowerShell startup, environment variables, migrations, tests, builds and deployment limitations. Repeated implementation explanations and release narration were removed from README.
 
 ## Release preparation
 
@@ -109,6 +109,19 @@ README now covers current functionality, permission/integrity rules, stack, repo
 - Added root environment-file and temporary-file exclusions; backend build outputs and frontend dependencies/build/browser outputs remain ignored.
 - Release preparation changes only documentation and ignore rules; the previously verified executable changes are included in the release commit. The full test suite was not repeated.
 - Release checks: `git diff --check`, `docker compose config --quiet` and representative `git check-ignore` checks passed. Existing reports for current backend test classes total 61 passing tests; an obsolete report for the removed `WarehouseManagementApplicationTests` remains only in ignored `backend/target/`. The existing browser result records a pass.
+
+## Post-release local setup improvement
+
+- Owner requested simpler setup for nontechnical reviewers, with credentials directly in Compose.
+- Compose now defines PostgreSQL, backend and frontend containers, public initial demo credentials, startup dependencies and readiness checks. Ports are exposed only on the local computer.
+- Added backend/frontend Dockerfiles and restricted build contexts. The local demo uses the existing Vite development server; production hosting remains undecided.
+- README now starts with a beginner-oriented setup path, sign-in details, container create/list/start/stop commands, data-preservation explanations and troubleshooting. Manual developer startup remains documented separately.
+- Verified on Linux with an isolated `wms-setup-check` Compose project:
+  - `docker compose -p wms-setup-check up -d --build --wait --wait-timeout 240`: both images built; all three containers healthy. The backend image build uses `-DskipTests`; it is not a new full test-suite run.
+  - Real Chrome/Playwright smoke checks: public demo login, mandatory password change, dashboard, `PO-DEMO-001` and `SO-DEMO-001` passed.
+  - `docker compose -p wms-setup-check stop`, `ps -a`, `start`, `down`, and `up -d --wait` succeeded. Browser login with the changed password and the preserved demo order passed after recreation.
+  - `docker compose config --quiet` and `git diff --check` passed.
+  - Removed the isolated test containers/network/volume after verification. No existing application database was used. Docker Desktop on Windows/macOS was not independently tested.
 
 ## Remaining limitations
 

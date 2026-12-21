@@ -1,235 +1,169 @@
 # Warehouse Management System
 
-A full-stack portfolio application for shared product catalogs, company-owned warehouses, stock, purchasing and sales. Java/Spring Boot and React/JavaScript implement the approved **five-layer Modular Layered Architecture**.
+A portfolio application for managing products, warehouses, inventory, purchasing and sales. Includes users and company permissions, reports, CSV exports and sample data.
 
-## Implemented release — v1.0.0
+- **Try the application:** follow the guide below.
+- **Work on the code:** see [Development setup](docs/DEVELOPMENT.md).
+- **Project scope and verification:** see [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-Accepted portfolio release, dated 2026-12-21. The Git release tag is `v1.0.0`; build artifact names retain their existing project versions.
+## Requirements
 
-- Session login/logout, mandatory initial password change, password reset, users, companies and company memberships.
-- Shared categories, units, products, SKUs, initial barcodes and lifecycle editing.
-- Company-owned warehouses, storage locations, suppliers and customers.
-- Stock balances, signed movement history, manual receipt/dispatch, reasoned adjustments and same-company transfers.
-- Multi-line purchase/sales orders, details, confirmation, cancellation before fulfillment, partial goods reception and partial dispatch.
-- Company dashboard, low-stock balances, stock/movement reports and CSV downloads. All-company movement reporting is system-administrator-only.
-- Three navigation groups, responsive drawer, company selector, permission-aware controls, validated forms and visible errors.
-- Demonstration companies, catalog, locations, opening stock, partners and ready-to-process orders.
+| To run the demo | To develop the application |
+|---|---|
+| Docker with Docker Compose, a web browser, and this project folder | Everything for the demo, plus Java JDK 25, Node.js 25 and npm 11 |
+| Internet access for the first build | An editor; Git if cloning the repository |
+| A computer meeting Docker's requirements for your operating system | Chrome/Chromium for browser tests |
 
-Reservations, returns, cross-company transfers, product variants, unit conversions, costing and complex approvals are outside this release. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for actual verification and limitations.
+The demo installs Java, Node.js and PostgreSQL inside Docker for you. You do not need to install them separately or create configuration files.
 
-## Architecture and ownership
+## Install Docker
 
-Runtime flow:
+Choose the instructions for your computer. If Docker is already installed and running, skip to **Check the installation**.
 
-**PresentationLayer → API → ServiceLayer → BusinessLayer → DataAccessLayer contracts**
+### Windows
 
-- Presentation and API implementations are concrete.
-- Service interfaces coordinate concrete business objects through constructor injection.
-- Business objects enforce authorization, ownership, quantities and workflow rules.
-- DataAccessLayer owns PostgreSQL/JPA, mappings, locking and executor-controlled transactions.
-- Abstract `ServiceFactory` and `DataAccessFactory` select implementations explicitly at startup; their singleton guards remain intact.
+1. Download Docker Desktop from the [official Windows installation page](https://docs.docker.com/desktop/setup/install/windows-install/). Check its system requirements.
+2. Open the installer and follow the prompts. Choose the **WSL 2** backend when offered.
+3. If WSL needs installing, open PowerShell as administrator, run `wsl --install`, and restart when requested. For an existing WSL installation, use `wsl --update`.
+4. Open **Docker Desktop** from the Start menu, complete its first-run setup and wait until Docker is running. Use **Linux containers** for this application.
 
-Companies are ordinary domain entities in one database. Warehouses and partners have explicit company ownership; locations, stock and movements derive ownership through operational parents. Products, categories and units are shared. There is no tenant identifier, tenant resolution, tenant context, tenant schema or hidden repository filtering.
+### macOS
 
-Binding documents:
+1. Download Docker Desktop for your chip type (**Apple silicon** or **Intel**) from the [official Mac installation page](https://docs.docker.com/desktop/setup/install/mac-install/).
+2. Open the downloaded `.dmg` file and drag Docker into **Applications**.
+3. Open **Docker** from Applications, complete its first-run setup and wait until Docker is running.
 
-- [AGENTS.md](AGENTS.md): engineering and autonomous implementation rules.
-- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): release scope and business policies.
-- [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md): layers, factories, transactions and testing.
-- [FRONTEND_REQUIREMENTS.md](FRONTEND_REQUIREMENTS.md): JavaScript stack, state, forms and navigation.
+### Linux
 
-### Permissions and integrity
+1. Follow the [Docker Desktop for Linux installation guide](https://docs.docker.com/desktop/setup/install/linux/) for your distribution: check prerequisites, download its package and install it using the linked distribution instructions.
+2. Launch **Docker Desktop** from your applications menu and complete its first-run setup.
 
-| Role | Company access | Operations | Resource administration |
-|---|---|---|---|
-| SYSTEM_ADMIN | All companies | Yes | Yes; also shared catalog, users and memberships |
-| OWNER / ADMIN | Active memberships | Yes | Yes, within the company |
-| MEMBER | Active memberships | Purchasing, sales and stock | No |
-| VIEWER | Active memberships | Read-only | No |
+Developers using Docker Engine instead can follow the [official Engine installation guide](https://docs.docker.com/engine/install/) (for example, [Ubuntu](https://docs.docker.com/engine/install/ubuntu/)). Install both the **Buildx** and **Compose** plugins, start Docker, and complete the linked Linux post-installation steps so your development account can run Docker.
 
-Every operational request supplies the authenticated actor explicitly. Backend rules validate current account/membership state and actual company ownership; UI visibility is not authorization. Session authorities refresh on each request, so deactivation and role revocation take effect on subsequent requests.
+### Check the installation
 
-Stock validation locks the location until transaction completion, including creation of an initially absent balance. Negative stock is rejected. Transfers acquire locks in location-ID order and move both sides atomically. Quantities must respect the product unit’s precision.
+Open a terminal — **PowerShell** on Windows or **Terminal** on macOS/Linux — and run each command:
 
-Fulfillment requests include the displayed order `version`. A stale or replayed version returns HTTP 409 without another inventory update. Line ownership, duplicate lines, positive quantities and outstanding quantities are validated before mutation. Stock, movements, order lines and aggregate version commit or roll back together. A partial operation leaves the order open; completion is automatic when all quantities are fulfilled. Manual inventory actions do not fulfill orders.
+```bash
+docker version
+docker compose version
+docker run --rm hello-world
+```
 
-## Stack and repository
+The first commands should show version information; the last should print **Hello from Docker!**. Docker Desktop includes Compose. On a managed work computer, your IT team can help with installation permissions.
 
-- Java 25; Maven Wrapper 3.9.9; Spring Boot 4.2.1.
-- PostgreSQL 18; Hibernate 7.4.18.Final; Flyway 12.11.0.
-- React 19.3.1; Vite 8.4.4; Redux Toolkit / RTK Query; React Router; MUI; Sass.
-- React Hook Form and Zod.
-- JUnit, Mockito (only permitted abstractions), ArchUnit, Testcontainers, Vitest / Testing Library and Playwright.
+## Run the application — easy setup
+
+### 1. Open the project folder
+
+Download and extract the project, or use the folder you were given. Open a terminal in the folder containing **`docker-compose.yml`**. Many file managers offer **Open in Terminal** when you right-click inside the folder.
+
+### 2. Create and start the containers
+
+Copy this command into the terminal and press Enter:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Docker creates three **containers**: the database, application server and website. It loads the sample data automatically. The first build can take several minutes; wait for the command to finish successfully. The application keeps running if you close the terminal.
+
+### 3. Sign in
+
+Open **http://localhost:5173** in your browser.
+
+| Field | Value |
+|---|---|
+| Username | `demo_admin` |
+| Initial password | `WarehouseDemo2026!` |
+
+These public demo credentials are included in `docker-compose.yml`. At first sign-in, enter that password as the **Current password** and choose a new password of at least 12 characters. Remember your new password: restarting does not reset it.
+
+If you have used the database before, use your existing account and password.
+
+### 4. Explore the sample data
+
+Select **Acme Distribution**, then try:
+
+- **Overview → Dashboard / Reports:** view stock summaries and download movement reports.
+- **Operations → Purchasing:** open `PO-DEMO-001` and receive goods.
+- **Operations → Sales:** open `SO-DEMO-001` and dispatch goods.
+- **Operations → Inventory:** view or transfer stock between the company's locations.
+
+No separate database setup or sample-data command is needed.
+
+### 5. Stop, start and list containers
+
+Run these commands from the project folder:
+
+| Action | Command |
+|---|---|
+| List this application's containers | `docker compose ps -a` |
+| Stop the application | `docker compose stop` |
+| Start it again | `docker compose start` |
+| Create missing containers and start | `docker compose up -d --wait` |
+| Rebuild after updating the project | `docker compose up -d --build --wait` |
+| Remove containers while keeping saved data | `docker compose down` |
+| List all running Docker containers | `docker ps` |
+| List all Docker containers, including stopped ones | `docker ps -a` |
+
+**Up / healthy** means ready; **Exited** means stopped. After starting, allow a moment for the application to become ready. You can also view containers in Docker Desktop's **Containers** screen.
+
+Stopping or removing containers with the commands above preserves your database. Do not add `--volumes` or `-v` to `down` unless you intend to erase your saved data.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Docker cannot connect / is not running | Open Docker Desktop and wait for startup to finish. |
+| No configuration file found | Open the terminal in the folder containing `docker-compose.yml`. |
+| A port is already in use | Stop another copy of the application. Ports 5173, 8080 and 5432 must be available. |
+| Website does not open | Run `docker compose ps -a`, then `docker compose up -d --wait`. Open exactly `http://localhost:5173`. |
+| Initial password is rejected | Use the password chosen at first sign-in. Startup credentials do not reset existing accounts. |
+| Build fails or a container is unhealthy | Run `docker compose logs --tail=100` and share the output with the person helping you. Check your internet connection if downloads failed. |
+
+## Development, testing and builds
+
+Follow [Development setup](docs/DEVELOPMENT.md) to install the tools, start the database and run the backend/frontend from source. It also documents configuration variables, migrations and test prerequisites.
+
+| Working directory | Command | Purpose |
+|---|---|---|
+| `backend/` | `./mvnw spring-boot:run` | Start the backend after configuring initial credentials |
+| `PresentationLayer/` | `npm ci` then `npm run dev` | Install dependencies and start the frontend |
+| `backend/` | `./mvnw test` | Unit and architecture tests |
+| `backend/` | `WMS_POSTGRES_TESTS=true ./mvnw package` | Full backend tests and executable JAR |
+| `PresentationLayer/` | `npm run lint`, `npm run test`, `npm run build` | Frontend checks and build |
+| `PresentationLayer/` | `npm run test:e2e` | Browser acceptance tests |
+
+Maven commands above use Bash syntax; Windows PowerShell equivalents are in the development guide.
+
+## Project structure and requirements
+
+The application uses Java/Spring Boot, PostgreSQL, JPA/Hibernate and Flyway, with React/JavaScript, Vite, Redux Toolkit, Material UI and Sass.
+
+Its five-layer architecture is **PresentationLayer → API → ServiceLayer → BusinessLayer → DataAccessLayer contracts**. Companies are ordinary business entities sharing one database; access follows company relationships and authorization rules.
 
 ```text
-backend/                 Maven backend, migrations and tests
-PresentationLayer/       React application and browser verification
-docker-compose.yml       Local PostgreSQL
-.env.example             Safe backend configuration examples
-PROJECT_STATUS.md        Current acceptance record
+backend/              Backend source, migrations, tests and Dockerfile
+PresentationLayer/    React source, tests and Dockerfile
+docs/DEVELOPMENT.md    Developer installation, configuration and verification
+docker-compose.yml    Local demo services and credentials
+.env.example          Example backend configuration for manual startup
 ```
 
-## Prerequisites
+Detailed requirements:
 
-- Java **25** JDK with `JAVA_HOME` pointing to its directory.
-- Node.js **25** and npm **11** are the verified frontend toolchain.
-- Docker and Docker Compose for local PostgreSQL and integration tests.
-- Google Chrome for browser tests. Linux defaults to `/usr/bin/google-chrome`; set `CHROME_PATH` for another installed Chromium executable.
+- [AGENTS.md](AGENTS.md): engineering rules.
+- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): functional scope and business policies.
+- [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md): backend layers and dependency rules.
+- [FRONTEND_REQUIREMENTS.md](FRONTEND_REQUIREMENTS.md): frontend stack and UI requirements.
 
-Maven dependencies are downloaded by `./mvnw`; frontend dependencies are pinned by `package-lock.json`.
+## Deployment and limitations
 
-## Local setup and development
+Compose is for **local demonstrations**, with public credentials and Vite's development server. Production hosting, secrets, backup/restore and rollback procedures remain undecided; no production deployment has been performed.
 
-### 1. Start PostgreSQL — repository root
+Build outputs are `backend/target/warehouse-management-0.0.1-SNAPSHOT.jar` and `PresentationLayer/dist/`. See [Builds and deployment](docs/DEVELOPMENT.md#builds-and-deployment) for packaged startup and hosting requirements.
 
-```bash
-docker compose up -d --wait postgres
-```
+The portfolio scope excludes reservations, returns, cross-company transfers, costing, variants and unit conversions. Resource/order lists target modest datasets. Remaining limitations and verification results are recorded in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-Compose exposes PostgreSQL on `localhost:5432`, with database `warehouse_management` and local-only username/password `warehouse`. Data persists in the Compose-managed `warehouse_postgres_data` volume.
-
-### 2. Start the backend — repository root
-
-Supply initial credentials through the process environment; no administrator password is committed:
-
-```bash
-export INITIAL_ADMIN_USERNAME=demo_admin
-export INITIAL_ADMIN_EMAIL=demo@example.com
-read -rsp 'Initial administrator password: ' INITIAL_ADMIN_PASSWORD
-export INITIAL_ADMIN_PASSWORD
-cd backend
-./mvnw spring-boot:run
-```
-
-The password must have at least 12 characters and at most 72 UTF-8 bytes. Provisioning runs only if no users exist. Change the password at first login before accessing operational screens.
-
-- Backend: `http://localhost:8080`
-- Health: `http://localhost:8080/actuator/health`
-
-### 3. Start the frontend — another terminal, repository root
-
-```bash
-cd PresentationLayer
-npm ci
-npm run dev
-```
-
-Open **http://localhost:5173**. Vite requires that port to be available and proxies `/api` to `http://localhost:8080`.
-
-Stop foreground backend/frontend processes with Ctrl+C; repeat their startup commands to restart. Stop PostgreSQL from the repository root with `docker compose down` (retains data). Do not remove volumes unless intentionally discarding local data.
-
-### Configuration
-
-Backend configuration is in `backend/src/main/resources/application.properties`:
-
-| Environment variable | Required? | Purpose / safe local default |
-|---|---|---|
-| `DATABASE_URL` | Optional locally | `jdbc:postgresql://localhost:5432/warehouse_management` |
-| `DATABASE_USERNAME` | Optional locally | `warehouse` |
-| `DATABASE_PASSWORD` | Optional locally | `warehouse`; inject a secret outside local development |
-| `INITIAL_ADMIN_USERNAME` | On empty user database | Initial login name, e.g. `demo_admin` |
-| `INITIAL_ADMIN_EMAIL` | On empty user database | Initial email, e.g. `demo@example.com` |
-| `INITIAL_ADMIN_PASSWORD` | On empty user database | User-supplied secret; no default |
-| `SESSION_COOKIE_SECURE` | Optional | `false` for local HTTP; `true` requires HTTPS |
-| `CORS_ALLOWED_ORIGINS` | Optional | Comma-separated exact origins; default `http://localhost:5173` |
-
-Factory provider properties are `application.implementations.service=DEFAULT` and `application.implementations.data-access=POSTGRESQL`. Spring sessions use an HttpOnly, SameSite=Lax `WMS_SESSION` cookie and a 30-minute timeout. State-changing requests require CSRF protection.
-
-Frontend variables:
-
-- `VITE_API_BASE_URL`: optional, defaults to `/api`; see `PresentationLayer/.env.example`. All `VITE_*` values are public.
-- `WMS_API_PROXY_TARGET`: optional Vite-process variable; defaults to `http://localhost:8080`. Useful when running an alternate local backend port.
-
-Spring Boot does not automatically source the root `.env.example` or `.env` as shell environment variables. Export the values or inject them through the process runner. Never place secrets in frontend configuration.
-
-## Migrations and demo walkthrough
-
-Flyway applies migrations before Hibernate validates the schema:
-
-- V1–V3: identity, shared catalog and operational tables.
-- V4: demonstration companies, catalog, partners and opening inventory.
-- V5: unit precision column alignment.
-- V6: signed movements and database fulfillment bounds.
-- V7: an additional same-company warehouse and demonstration orders.
-
-These are portfolio migrations and include demo records on every fresh database. No separate seed command is required: starting the backend applies them automatically. Existing databases receive only pending migrations; restarting does not reset completed demo orders or stock. Do not edit applied migrations.
-
-After login and password change:
-
-1. Select **Acme Distribution**.
-2. Open **Management → Resources**: Main Warehouse and Overflow Warehouse have storage locations suitable for transfers.
-3. Open **Operations → Purchasing**, then details for `PO-DEMO-001`. Receive some or all five laptops into Main Warehouse / Aisle A Bin 01.
-4. Open **Operations → Sales**, then `SO-DEMO-001`. Dispatch some or all two mice from the stocked Main location.
-5. Open **Operations → Inventory** to view balances, adjust counts or transfer stock between Acme locations.
-6. Open **Overview → Reports** for movement history and CSV export, or Dashboard for counts and low-stock balances.
-7. Create ordinary users and assign company roles under **Management → Administration**. Ordinary users only see their authorized companies.
-
-North Retail Group is separate and initially has no opening stock. Switching companies resets local workflow state and RTK Query caches.
-
-## Verification
-
-### Backend — from `backend/`
-
-```bash
-./mvnw test
-WMS_POSTGRES_TESTS=true ./mvnw package
-```
-
-The first command runs unit/architecture tests and skips the eight opt-in integration tests. The second requires Docker, runs all tests against disposable PostgreSQL instances, and builds the executable JAR. It does not modify the Compose database.
-
-Coverage includes factory/transaction lifecycle, authorization roles, invalid and duplicated fulfillment, real HTTP sessions/CSRF, membership revocation, cross-company denial, replay protection, concurrent dispatch without overselling and rollback of order/stock/movement changes.
-
-### Frontend — from `PresentationLayer/`
-
-```bash
-npm run lint
-npm run test
-npm run build
-npm audit
-```
-
-### Real browser acceptance — from `PresentationLayer/`
-
-First build the backend JAR, then:
-
-```bash
-npm run test:e2e
-```
-
-Requires Java 25, Docker and Chrome. The runner starts disposable PostgreSQL, the packaged backend and Vite on temporary ports, generates temporary credentials, runs Playwright, and cleans up its processes/container. `CHROME_PATH=/path/to/chrome npm run test:e2e` overrides the browser executable.
-
-The browser scenario exercises login/password change, purchase/sales creation and partial fulfillment, location creation, transfer, CSV download, company switching, user/membership administration and viewer restrictions. Application layers are real, not mocked.
-
-Failure traces/screenshots are ignored under `PresentationLayer/test-results/`. These may contain temporary test data; do not publish them without review. Server logs are under `backend/target/browser-*.log` and `backend/target/portfolio-http.log`.
-
-**Latest results:** see [PROJECT_STATUS.md](PROJECT_STATUS.md). Passing this suite is portfolio acceptance, not exhaustive production certification.
-
-## Build artifacts and deployment
-
-- Backend: `backend/target/warehouse-management-0.0.1-SNAPSHOT.jar`.
-- Frontend: `PresentationLayer/dist/`.
-
-With the same environment and a running database, the packaged backend can be started from the repository root:
-
-```bash
-java -jar backend/target/warehouse-management-0.0.1-SNAPSHOT.jar
-```
-
-Packaged startup and health were exercised by browser acceptance. The Vite proxy is development-only. A production frontend host must provide React Router history fallback and `/api` routing to the backend.
-
-**No production target or deployment procedure is approved or tested.** Hosting, HTTPS/secret injection, production seed selection, migration rollout, session infrastructure and backup/restore/rollback procedures remain deployment work. Do not use the Compose development credentials in production. Applied migrations are forward-only; preserve a database backup before a future deployment and validate recovery procedures for that target.
-
-## Limitations and troubleshooting
-
-- Reservations, returns, cross-company transfers, costing, variants, conversions and complex approvals are excluded.
-- Product/company/user tables have server pagination; company resource and order lists target modest portfolio datasets. Movement history/CSV exports are limited to the latest 500 rows (50 in the operational view).
-- Reports use product/location identifiers; quantities are in each product’s unit, not a common valuation unit.
-- The frontend build currently emits a bundle-size advisory. Full mobile/browser-matrix, accessibility certification, sustained-load and production hardening remain outside acceptance.
-- Earlier pre-V6 adjustment records stored an unsigned amount; their historical sign cannot be reconstructed automatically. New adjustments and movements are signed.
-- Invalid `JAVA_HOME`: point it at a Java 25 JDK before running Maven.
-- Database startup failure: check `docker compose ps`, port 5432 and matching database environment values.
-- Login/CSRF or CORS failure: use the documented frontend origin, confirm `CORS_ALLOWED_ORIGINS`, and refresh the login page. Secure cookies require HTTPS.
-- HTTP 403: confirm account, active membership, selected company and role; initial password change must be completed.
-- HTTP 409 during fulfillment: refresh order details before retrying; the previous request may already have succeeded.
-- Skipped integration tests: set `WMS_POSTGRES_TESTS=true` with Docker accessible.
-- Browser executable not found: set `CHROME_PATH` to an installed Chromium/Chrome executable.
+The Compose demo was verified on Linux, including browser login and data preservation. Docker installation instructions follow the official guides; Windows/macOS setup has not been independently tested.
